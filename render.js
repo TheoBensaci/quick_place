@@ -17,7 +17,6 @@ export function createShader(gl, type, source) {
     if (success) {
         return shader;
     }
-    //console.log(gl.getShaderInfoLog(shader));
     gl.deleteShader(shader);
 }
 
@@ -31,7 +30,6 @@ export function createProgram(gl, vertexShader, fragmentShader) {
         return program;
     }
 
-    //console.log(gl.getProgramInfoLog(program));
     gl.deleteProgram(program);
 }
 
@@ -133,15 +131,11 @@ export class Renderer{
 
         resizeCanvasToDisplaySize(this.gl.canvas);
 
-        // Tell WebGL how to convert from clip space to pixels
         this.gl.viewport(0, 0, this.gl.canvas.width, this.gl.canvas.height);
 
         // Clear the canvas
         this.gl.clearColor.apply(this.gl,this.clear_colors)
         this.gl.clear(this.gl.COLOR_BUFFER_BIT);
-
-        // Bind the position buffer.
-
 
         objects.forEach(obj => {
             let force_buffer_binding=false;
@@ -215,7 +209,7 @@ export class Renderer{
                 this.gl.bindTexture(this.gl.TEXTURE_2D, texture);
 
                 obj.texture_parameter_handler(this.gl);
-                // Upload the image into the texture.
+
                 this.gl.texImage2D(this.gl.TEXTURE_2D, 0, this.gl.RGBA, this.gl.RGBA, this.gl.UNSIGNED_BYTE, obj.texture);
             }
 
