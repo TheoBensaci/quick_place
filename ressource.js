@@ -67,18 +67,20 @@ export const RessourceType = Object.freeze({
     },
     Text : (src,callback) => {
         const req = new XMLHttpRequest();
-        req.onload = function() {
+        req.onload = function () {
             callback(this.responseText);
         }
         req.open("GET", src);
         req.send();
     },
-    RawProgram:(src,callback) => {
+    Program:(src,callback) => {
         RessourceType.Text(src[0],(vertex_source) => {
             RessourceType.Text(src[1],(fragment_source)=>{
                 callback(new RawProgram(vertex_source,fragment_source));
             })
         })
     },
-    Program:(_src,_callback) => {}
+    Audio : (src,callback) => {
+        callback(new Audio(src));
+    }
 });

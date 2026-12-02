@@ -1,4 +1,51 @@
-import { Ressource } from "./ressource.js";
+import { Ressource, RessourceType } from "./ressource.js";
+
+
+/**
+ * from : WebGLFundamentals
+ * Resize a canvas to match the size its displayed.
+ * @param {HTMLCanvasElement} canvas The canvas to resize.
+ * @param {number} [multiplier] amount to multiply by.
+ *    Pass in window.devicePixelRatio for native pixels.
+ * @return {boolean} true if the canvas was resized.
+ * @memberOf module:webgl-utils
+ */
+function resizeCanvasToDisplaySize(canvas, multiplier) {
+    multiplier = multiplier || 1;
+    const width  = canvas.clientWidth  * multiplier | 0;
+    const height = canvas.clientHeight * multiplier | 0;
+    if (canvas.width !== width ||  canvas.height !== height) {
+        canvas.width  = width;
+        canvas.height = height;
+        return true;
+    }
+    return false;
+}
+
+export class RenderObject{
+    constructor(program_name,model,texture_name,bindings={}){
+        this.program = Ressource.get(program_name);
+        this.model = model;
+        this.bindings=bindings;
+        this.texture = Ressource.get(texture_name);
+    }
+}
+
+export class RawProgram{
+    constructor(vertexShader_source,fragmentShader_source){
+        this.vertexShader_source=vertexShader_source;
+        this.fragmentShader_source=fragmentShader_source;
+    }
+
+    compile(gl){
+        console.log(this);
+        return createProgram(
+            gl,
+            createShader(gl, gl.VERTEX_SHADER, this.vertexShader_source),
+            createShader(gl, gl.FRAGMENT_SHADER, this.fragmentShader_source)
+        );
+    }
+}
 
 export function createShader(gl, type, source) {
     const shader = gl.createShader(type);
@@ -24,58 +71,43 @@ export function createProgram(gl, vertexShader, fragmentShader) {
     gl.deleteProgram(program);
 }
 
-/**
- * from : WebGLFundamentals
- * Resize a canvas to match the size its displayed.
- * @param {HTMLCanvasElement} canvas The canvas to resize.
- * @param {number} [multiplier] amount to multiply by.
- *    Pass in window.devicePixelRatio for native pixels.
- * @return {boolean} true if the canvas was resized.
- * @memberOf module:webgl-utils
- */
-function resizeCanvasToDisplaySize(canvas, multiplier) {
-    multiplier = multiplier || 1;
-    const width  = canvas.clientWidth  * multiplier | 0;
-    const height = canvas.clientHeight * multiplier | 0;
-    if (canvas.width !== width ||  canvas.height !== height) {
-        canvas.width  = width;
-        canvas.height = height;
-        return true;
-    }
-    return false;
-    }
+function is_power_of_2(value){
+    return (value & (value - 1)) === 0;
+}
 
-export class RenderObject{
-    constructor(program_name,model,texture_name,bindings={}){
-        this.program = Ressource.get(program_name);
-        this.model = model;
-        this.bindings=bindings;
-        this.texture = Ressource.get(texture_name);
-        this.texture_parameter_handler = (gl)=>{
+/**
+ * Transfrom all ressource of type Image into a texture usable by webGL
+ * @param {*} gl
+ */
+export function create_textures_from_images(gl){
+    for (const value of Ressource.get_all(RessourceType.Image)) {
+        const img = value.value;
+        const key = value.key;
+        const info = {
+            width : img.width,
+            height : img.height,
+            texture : null
+        }
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D,tex);
+
+        // becaus we use webgl1 (yea ancient tech) we need to check for the power of 2 of each dimention of the image befor geneated a mipmap
+        // else, we do the clamp + linear filter
+        if (is_power_of_2(info.width) && is_power_of_2(info.height)){
+            gl.generateMipmap(gl.TEXTURE_2D);
+        }
+        else{
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
         }
+
+
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+        info.texture = tex;
+        Ressource.set(key,info,RessourceType.Image);
     }
 }
-
-export class RawProgram{
-    constructor(vertexShader_source,fragmentShader_source){
-        this.vertexShader_source=vertexShader_source;
-        this.fragmentShader_source=fragmentShader_source;
-    }
-
-    compile(gl){
-        console.log(this);
-        return createProgram(
-            gl,
-            createShader(gl, gl.VERTEX_SHADER, this.vertexShader_source),
-            createShader(gl, gl.FRAGMENT_SHADER, this.fragmentShader_source)
-        );
-    }
-}
-
 
 
 
@@ -111,6 +143,8 @@ export class Renderer{
 
         this.objects = [];
         this.clear_colors = [0,0,0,0];
+
+        this.texture = this.gl.createTexture();
 
         this.last_prog = null;
         this.last_bindings = {};
@@ -203,12 +237,7 @@ export class Renderer{
 
 
             if(obj.texture){
-                const texture = this.gl.createTexture();
-                this.gl.bindTexture(this.gl.TEXTURE_2D, texture);
-
-                obj.texture_parameter_handler(this.gl);
-
-                this.gl.texImage2D(this.gl.TEXTURE_2D, 0, this.gl.RGBA, this.gl.RGBA, this.gl.UNSIGNED_BYTE, obj.texture);
+                this.gl.bindTexture(this.gl.TEXTURE_2D, obj.texture.texture);
             }
 
             const count = obj.model.draw_count;
