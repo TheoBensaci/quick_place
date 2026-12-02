@@ -83,17 +83,12 @@ export function create_textures_from_images(gl){
     for (const value of Ressource.get_all(RessourceType.Image)) {
         const img = value.value;
         const key = value.key;
-        const info = {
-            width : img.width,
-            height : img.height,
-            texture : null
-        }
         const tex = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D,tex);
 
         // becaus we use webgl1 (yea ancient tech) we need to check for the power of 2 of each dimention of the image befor geneated a mipmap
         // else, we do the clamp + linear filter
-        if (is_power_of_2(info.width) && is_power_of_2(info.height)){
+        if (is_power_of_2(img.width) && is_power_of_2(img.height)){
             gl.generateMipmap(gl.TEXTURE_2D);
         }
         else{
@@ -104,8 +99,15 @@ export function create_textures_from_images(gl){
 
 
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-        info.texture = tex;
-        Ressource.set(key,info,RessourceType.Image);
+        Ressource.set(
+            key,
+            {
+                width : img.width,
+                height : img.height,
+                texture : tex
+            },
+            RessourceType.Image
+        );
     }
 }
 
