@@ -36,7 +36,10 @@ const FULL_IMAGE_SIZE=10;
 
 export class Place{
     constructor(renderer){
-        this.camera = new Camera();
+        this.camera = new Camera(renderer.gl.canvas);
+        const center = (CHUNK_SIZE*FULL_IMAGE_SIZE)/2 - CHUNK_SIZE/2;
+        this.camera.x = center;
+        this.camera.y = center;
         this.renderer = renderer;
         this.textures=[];
     }
@@ -51,12 +54,12 @@ export class Place{
         return random_texture(this.renderer.gl,100,100);
     }
 
-    draw(time){11
+    draw(time){
         const objs = [];
         for (let index = 0; index < FULL_IMAGE_SIZE*FULL_IMAGE_SIZE; index++) {
 
-            const x = (index % FULL_IMAGE_SIZE) * (CHUNK_SIZE + 10);
-            const y = Math.floor(index / FULL_IMAGE_SIZE) * (CHUNK_SIZE + 10);
+            const x = (index % FULL_IMAGE_SIZE) * CHUNK_SIZE;
+            const y = Math.floor(index / FULL_IMAGE_SIZE) * CHUNK_SIZE;
 
 
             objs[index] = new RenderObject("transform",Renderer.SHAPES.SQUARE,this.textures[index],{
@@ -66,30 +69,30 @@ export class Place{
                 },
                 u_matrix :{
                     val:[false,
-                        TM2D.init().translate(-0.5,-0.5).rotate(time*0.001).translate(0.5,0.5).scale(CHUNK_SIZE,CHUNK_SIZE)
-                            .translate(x+this.camera.x,y+this.camera.y)
-                            .scale(this.camera.zoomLevel,this.camera.zoomLevel)
+                        TM2D.init().scale(CHUNK_SIZE,CHUNK_SIZE)
+                            .translate(x,y)
+                            .apply(this.camera.get_tranform_matrix())
                         .build()],
                     type : "Matrix3fv"
                 }
             });
         }
-        objs.push(
-            new RenderObject("transform",Renderer.SHAPES.SQUARE,Ressource.get("test"),{
-                u_color : {
-                    val : [[0.5,0,0,1]],
-                    type : "4fv"
-                },
-                u_matrix :{
-                    val:[false,
-                        TM2D.init().scale(20,20)
-                            .translate(this.camera.x,this.camera.y)
-                            .scale(this.camera.zoomLevel,this.camera.zoomLevel)
-                        .build()],
-                    type : "Matrix3fv"
-                }
-            })
-        )
+
+        //objs.push(
+        //    new RenderObject("transform",Renderer.SHAPES.SQUARE,Ressource.get("test"),{
+        //        u_color : {
+        //            val : [[0.5,0,0,1]],
+        //            type : "4fv"
+        //        },
+        //        u_matrix :{
+        //            val:[false,
+        //                TM2D.init().scale(CHUNK_SIZE,CHUNK_SIZE)
+        //                    .translate(this.renderer.gl.canvas.width/2,this.renderer.gl.canvas.height/2)
+        //                .build()],
+        //            type : "Matrix3fv"
+        //        }
+        //    })
+        //)
         this.renderer.render(objs);
     }
 }

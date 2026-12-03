@@ -132,6 +132,11 @@ export class TM2D{
         return this;
     }
 
+    apply(mat){
+        this.matrice=matrice33Mutl(this.matrice,mat);
+        return this;
+    }
+
     build(){
         return this.matrice;
     }
