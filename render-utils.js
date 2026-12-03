@@ -1,3 +1,5 @@
+import { MathUtils } from "./math-utils.js";
+
 export function createShader(gl, type, source) {
     const shader = gl.createShader(type);
     gl.shaderSource(shader, source);
@@ -22,9 +24,6 @@ export function createProgram(gl, vertexShader, fragmentShader) {
     gl.deleteProgram(program);
 }
 
-function is_power_of_2(value){
-    return (value & (value - 1)) === 0;
-}
 
 export function image_to_texture(gl,img){
     const tex = gl.createTexture();
@@ -32,7 +31,7 @@ export function image_to_texture(gl,img){
 
     // becaus we use webgl1 (yea ancient tech) we need to check for the power of 2 of each dimention of the image befor geneated a mipmap
     // else, we do the clamp + linear filter
-    if (is_power_of_2(img.width) && is_power_of_2(img.height)){
+    if (MathUtils.is_power_of_2(img.width) && MathUtils.is_power_of_2(img.height)){
         gl.generateMipmap(gl.TEXTURE_2D);
     }
     else{
@@ -67,22 +66,8 @@ export function resizeCanvasToDisplaySize(canvas, multiplier) {
     return false;
 }
 
-export function deg_to_rad(degrees) {
-    return degrees * (Math.PI / 180);
-}
 
 
-export function matrice33Mutl(m1,m2){
-    return [
-        mult_cr(m1,m2,0,0),mult_cr(m1,m2,0,1),mult_cr(m1,m2,0,2),
-        mult_cr(m1,m2,1,0),mult_cr(m1,m2,1,1),mult_cr(m1,m2,1,2),
-        mult_cr(m1,m2,2,0),mult_cr(m1,m2,2,1),mult_cr(m1,m2,2,2)
-    ]
-}
-
-function mult_cr(m1,m2,c,r){
-    return m1[c*3] * m2[r] + m1[c*3+1] * m2[r+3] + m1[c*3+2] * m2[r+6];
-}
 
 
 /** Tranfrome Matrice 2D */
@@ -100,7 +85,7 @@ export class TM2D{
     }
 
     translate(x,y){
-        this.matrice=matrice33Mutl(this.matrice,[
+        this.matrice=MathUtils.matrice_3x3_mutl(this.matrice,[
             1,0,0,
             0,1,0,
             x,y,1
@@ -111,7 +96,7 @@ export class TM2D{
     rotate(rad){
         const c = Math.cos(rad);
         const s = Math.sin(rad);
-        this.matrice=matrice33Mutl(this.matrice, [
+        this.matrice=MathUtils.matrice_3x3_mutl(this.matrice, [
         c,-s, 0,
         s, c, 0,
         0, 0, 1,
@@ -120,11 +105,11 @@ export class TM2D{
     }
 
     rotate_deg(deg){
-        return this.rotate(deg_to_rad(deg));
+        return this.rotate(MathUtils.deg_to_rad(deg));
     }
 
     scale(x,y){
-        this.matrice=matrice33Mutl(this.matrice,[
+        this.matrice=MathUtils.matrice_3x3_mutl(this.matrice,[
             x,0,0,
             0,y,0,
             0,0,1
@@ -133,7 +118,7 @@ export class TM2D{
     }
 
     apply(mat){
-        this.matrice=matrice33Mutl(this.matrice,mat);
+        this.matrice=MathUtils.matrice_3x3_mutl(this.matrice,mat);
         return this;
     }
 

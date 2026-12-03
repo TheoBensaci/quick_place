@@ -1,28 +1,46 @@
+import { MathUtils } from "./math-utils.js";
+
+const MIN_ZOOM_LEVEL = 0.5;
+const MAX_ZOOM_LEVEL = 100;
+
+const ZOOM_STRENGHT = 0.02;
 export class Camera{
-    constructor(canvas){
+    #zoomT;
+
+    constructor(canvas,limits){
         this.x=0;
         this.y=0;
-        this.zoomLevel = 1;
+        this.#zoomT=0.25;
+        this.zoomLevel = 0;
+        this.zoom(this.#zoomT);
         this.canvas = canvas;
-
-        this.move_speed
+        this.max_limite=limits
     }
 
     move(x,y){
-        this.x+=x;
-        this.y+=y;
+        this.set(this.x+x, this.y+y);
     }
 
-    zoom_in(amount){
-        this.zoomLevel+=amount;
+    set(x,y){
+        this.x = MathUtils.clamp(x,this.max_limite[0],this.max_limite[1]);
+        this.y = MathUtils.clamp(y,this.max_limite[2],this.max_limite[3]);
     }
 
-    zoom_out(amount){
-        this.zoomLevel-=amount;
+    zoom_in(){
+        this.zoom(MathUtils.clamp(this.#zoomT+ZOOM_STRENGHT,0,1));
+    }
+
+    zoom_out(){
+        this.zoom(MathUtils.clamp(this.#zoomT-ZOOM_STRENGHT,0,1));
+    }
+
+    zoom(t){
+        this.#zoomT=t;
+        this.zoomLevel = MathUtils.log_lerp(MIN_ZOOM_LEVEL,MAX_ZOOM_LEVEL,t);
     }
 
     reset_zoom(){
-        this.zoomLevel=1;
+        this.zoom(0.25);
     }
 
     get_tranform_matrix(){

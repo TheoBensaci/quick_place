@@ -2,7 +2,7 @@
 
 import { RenderObject, Renderer} from "./render.js";
 import { Ressource, RessourceType } from "./ressource.js";
-import {TM2D, image_to_texture, matrice33Mutl} from "./render-utils.js";
+import {TM2D, image_to_texture} from "./render-utils.js";
 import { Camera } from "./camera.js";
 import { Place } from "./place.js";
 
@@ -12,42 +12,9 @@ const renderer= new Renderer(document.querySelector("#c"));
 let mx = 100;
 let my = 100;
 
-const camera = new Camera();
 
 const place = new Place(renderer);
 
-function main3(time){
-
-
-
-    const obj = new RenderObject("transform",Renderer.SHAPES.SQUARE,Ressource.get("rng"),{
-        u_color : {
-            val : [[0.5,0,0,1]],
-            type : "4fv"
-        },
-        u_matrix :{
-            val:[false,TM2D.init().translate(-0.5,-0.5).scale(100*camera.zoomLevel,100*camera.zoomLevel).rotate_deg(100*time*0.001).translate(-camera.x*camera.zoomLevel,-camera.y*camera.zoomLevel).build()],
-            type : "Matrix3fv"
-        }
-    });
-
-    const obj2 = new RenderObject("time_shader",Renderer.SHAPES.SQUARE,Ressource.get("no_ai"),{
-        u_color : {
-            val : [[0.5,0,0,1]],
-            type : "4fv"
-        },
-        u_translate :{
-            val:[mx+500,my],
-            type : "2f"
-        },
-        u_time:{
-            val:[time*0.001],
-            type:"1f"
-        }
-    });
-    renderer.render([obj,obj2]);
-    requestAnimationFrame(main3);
-}
 
 function main(time){
     place.draw(time);
@@ -111,6 +78,8 @@ Ressource.load(
 //    my=e.clientY;
 //}
 
+// input gestion
+
 document.addEventListener("keydown",(e)=>{
     console.log(e);
     switch(e.keyCode){
@@ -139,3 +108,46 @@ document.addEventListener("keydown",(e)=>{
     console.log(place.camera.x,place.camera.y);
 });
 
+let pan_x=0;
+let pan_y=0;
+let cam_x=0;
+let cam_y = 0;
+let panning = false;
+
+function start_pan(x,y){
+    pan_x = x;
+    pan_y = y;
+    cam_x = place.camera.x;
+    cam_y = place.camera.y;
+    panning=true;
+}
+
+
+window.addEventListener("mousedown",(e)=>{
+    if(e.button === 1){
+        start_pan(e.clientX,e.clientY);
+    }
+});
+
+window.addEventListener("mouseup",(e)=>{
+    if(e.button === 1){
+        panning=false;
+    }
+});
+
+
+document.addEventListener("mousemove",(e)=>{
+    if(panning){
+        const x = (pan_x-e.clientX)/place.camera.zoomLevel;
+        const y = (pan_y-e.clientY)/place.camera.zoomLevel;
+        place.camera.set(cam_x+x,cam_y+y)
+    }
+});
+
+document.addEventListener("wheel",(e)=>{
+    if(e.deltaY>0){
+        place.camera.zoom_out();
+        return;
+    }
+    place.camera.zoom_in();
+});

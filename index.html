@@ -7,46 +7,10 @@
 		<link rel="stylesheet" href="./style.css" />
 	</head>
 	<body>
+        <div id="ui">
+            <div class="cam_info"><label id="cursor_position">(999,999)</label><label id="zoom_level">2.9x</label></div>
+        </div>
         <canvas id="c"></canvas>
-        <script id="vertex-shader-2d" type="notjs">
-            attribute vec4 a_position;
-            attribute vec2 a_uv;
-
-            uniform vec2 u_resolution;
-
-            varying vec4 v_color;
-
-            varying vec2 v_uv;
-
-            // all shaders have a main function
-            void main() {
-                vec2 pos = a_position.xy*vec2(5) + vec2(50,50);
-                vec2 normPos = pos / u_resolution;
-
-                gl_Position = vec4((normPos * 2.0 - 1.0) * vec2(1, -1) , 0, 1);
-
-                v_color = gl_Position * 0.5 + 0.5;
-                v_uv = a_uv;
-            }
-        </script>
-        <script id="fragment-shader-2d" type="notjs">
-
-            // fragment shaders don't have a default precision so we need
-            // to pick one. mediump is a good default
-            precision mediump float;
-
-            uniform vec4 u_color;
-
-            varying vec4 v_color;
-            uniform sampler2D u_image;
-
-            varying vec2 v_uv;
-
-            void main() {
-                gl_FragColor =texture2D(u_image, v_uv);
-            }
-
-        </script>
 		<script src="./main.js" type="module"></script>
 	</body>
 </html>

@@ -1,5 +1,4 @@
 # todo
-- camera movement
 - UI (position, color picker, confirm bnt)
 - pixel cusor
 - background
