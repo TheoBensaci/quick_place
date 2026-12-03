@@ -36,7 +36,8 @@ const FULL_IMAGE_SIZE=10;
 
 export class Place{
     constructor(renderer){
-        this.camera = new Camera(renderer.gl.canvas,[-50,950,-50,950]);
+        const size = CHUNK_SIZE*FULL_IMAGE_SIZE;
+        this.camera = new Camera(renderer.gl.canvas,[-50,size-50,-50,size-50]);
         const center = (CHUNK_SIZE*FULL_IMAGE_SIZE)/2 - CHUNK_SIZE/2;
         this.camera.x = center;
         this.camera.y = center;
