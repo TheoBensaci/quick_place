@@ -66,4 +66,12 @@ export class MathUtils {
     static #mult_cr_3x3(m1,m2,c,r){
         return m1[c*3] * m2[r] + m1[c*3+1] * m2[r+3] + m1[c*3+2] * m2[r+6];
     }
+
+    static rng(min=0,max=1){
+        return min+(Math.random() * max);
+    }
+
+    static rng_int(min=0,max=1){
+        return Math.floor(MathUtils.rng(min,max));
+    }
 }

@@ -1,10 +1,12 @@
 "use strict";
 
-import { RenderObject, Renderer} from "./render.js";
-import { Ressource, RessourceType } from "./ressource.js";
-import {TM2D, image_to_texture} from "./render-utils.js";
-import { Camera } from "./camera.js";
-import { Place } from "./place.js";
+import { RenderObject, Renderer} from "./src/render.js";
+import { Ressource, RessourceType } from "./src/ressource.js";
+import {TM2D, image_to_texture} from "./src/render-utils.js";
+import { Camera } from "./src/camera.js";
+import { Place } from "./src/place.js";
+import { MathUtils } from "./src/math-utils.js";
+import { COLOR_PALETTE } from "./src/api.js";
 
 const renderer= new Renderer(document.querySelector("#c"));
 
@@ -14,6 +16,8 @@ let my = 100;
 
 
 const place = new Place(renderer);
+
+const pos_label = document.getElementById("cursor_position");
 
 
 function main(time){
@@ -60,14 +64,18 @@ Ressource.load(
         {name : "test",type : RessourceType.Image, src : "./img.jpeg"},
         {name : "no_ai", type : RessourceType.Image, src : "./.NO_AI/no_ai_1.png"},
         {name : "test_sound", type : RessourceType.Audio, src : "./test_sound.mp3"},
-        raw_program("default","/shader/default"),
-        raw_program("default_prog2","/shader/classic_sprite"),
         raw_program("transform","/shader/transfrom_sprite"),
-        raw_program("time_shader","/shader/classic_time")
+        raw_program("background","/shader/background"),
+        raw_program("cursor","/shader/cursor")
     ],
     ()=>{
         compile_programmes(renderer.gl);
         create_textures(renderer.gl);
+
+        place.clear_chunks();
+
+        console.log(MathUtils.rng(),MathUtils.rng(2),MathUtils.rng(20,30))
+
         requestAnimationFrame(main);
     }
 );
@@ -96,13 +104,13 @@ document.addEventListener("keydown",(e)=>{
             place.camera.move(20,0);
             break;
         case 49:
-            place.camera.zoom_in(0.2);
+            place.camera.zoom_in();
             break;
         case 50:
-            place.camera.zoom_out(0.2);
+            place.camera.zoom_out();
             break;
         case 32 :
-            place.compute_textures();
+            test();
             break;
     }
     console.log(place.camera.x,place.camera.y);
@@ -127,6 +135,12 @@ window.addEventListener("mousedown",(e)=>{
     if(e.button === 1){
         start_pan(e.clientX,e.clientY);
     }
+    if(e.button === 0){
+        const ids = place.cursor_pos_to_chunk_pixel(place.cursor_x,place.cursor_y);
+        const chunk = place.chuncks[ids[0]];
+        chunk[ids[1]] = 2;
+        place.set_chunk(ids[0],chunk);
+    }
 });
 
 window.addEventListener("mouseup",(e)=>{
@@ -142,6 +156,10 @@ document.addEventListener("mousemove",(e)=>{
         const y = (pan_y-e.clientY)/place.camera.zoomLevel;
         place.camera.set(cam_x+x,cam_y+y)
     }
+
+    place.set_cursor_pos(e.clientX,e.clientY);
+    const ids = place.cursor_pos_to_chunk_pixel(place.cursor_x,place.cursor_y);
+    pos_label.innerHTML="("+place.cursor_x+", "+place.cursor_y+") | " +ids[0] +" | "+ids[1];
 });
 
 document.addEventListener("wheel",(e)=>{
@@ -151,3 +169,13 @@ document.addEventListener("wheel",(e)=>{
     }
     place.camera.zoom_in();
 });
+
+
+
+function test(){
+    const d =[];
+    for (let index = 0; index < 100 * 100; index++) {
+        d.push(MathUtils.rng_int(0,COLOR_PALETTE.length));
+    }
+    place.set_chunk(0,d);
+}

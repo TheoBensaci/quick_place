@@ -7,6 +7,7 @@ body {
     align-items: center;
     min-width: 100%;
     min-height: 100%;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }
 canvas {
     width: 100vw;
@@ -27,7 +28,58 @@ canvas {
 .cam_info{
     margin-top: 10px;
     background-color: aliceblue;
-    padding: 5px;
+    padding: 5px 10px;
     border-radius: 20px;
+    font-weight:bold;
+}
+
+
+#color_picker{
+    display: none !important;
+    position: absolute;
+    bottom: 0;
+    width: 100vw;
+    height: 100px;
+    transition: all cubic-bezier(0.9,-0.11,0.41,1.67) 0.2s;
+    background-color: aliceblue;
+    display: flex;
+    align-items: center;
+}
+
+#color_picker:hover{
+    height: 150px;
+}
+
+#color_container{
+    display: flex;
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.color{
+    margin: 10px;
+    width: 50px;
+    height: 50px;
+    background-color:aqua;
+    border-radius: 5px;
+    border-width: 3px;
+    border-style: solid;
+    border-color: blueviolet;
+    transform:scale(1);
+    transition: all cubic-bezier(0.9,-0.11,0.41,1.67) 0.2s;
+}
+
+
+.color_enable{
+    cursor: pointer;
+}
+
+.color_enable:hover{
+    transform:scale(1.1);
+}
+
+.color_active{
+    transform:scale(1.3);
 }
 
