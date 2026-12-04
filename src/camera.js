@@ -3,7 +3,7 @@ import { MathUtils } from "./math-utils.js";
 const MIN_ZOOM_LEVEL = 0.5;
 const MAX_ZOOM_LEVEL = 100;
 
-const ZOOM_STRENGHT = 0.02;
+const ZOOM_STRENGHT = 0.05;
 export class Camera{
     #zoomT;
 

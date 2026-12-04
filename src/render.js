@@ -19,7 +19,6 @@ export class RawProgram{
     }
 
     compile(gl){
-        console.log(this);
         return createProgram(
             gl,
             createShader(gl, gl.VERTEX_SHADER, this.vertexShader_source),
@@ -61,6 +60,8 @@ export class Renderer{
             console.error("NO GL >:[");
         }
 
+
+
         this.objects = [];
         this.clear_colors = [0,0,0,0];
 
@@ -90,6 +91,8 @@ export class Renderer{
 
         // Clear the canvas
         this.gl.clearColor.apply(this.gl,this.clear_colors)
+        this.gl.enable(this.gl.BLEND);
+        this.gl.blendFunc(this.gl.ONE, this.gl.ONE_MINUS_SRC_ALPHA);
         this.gl.clear(this.gl.COLOR_BUFFER_BIT);
 
         objects.forEach(obj => {

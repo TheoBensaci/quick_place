@@ -6,18 +6,19 @@ import {TM2D, image_to_texture} from "./src/render-utils.js";
 import { Camera } from "./src/camera.js";
 import { Place } from "./src/place.js";
 import { MathUtils } from "./src/math-utils.js";
-import { COLOR_PALETTE } from "./src/api.js";
+import { API, COLOR_PALETTE } from "./src/api.js";
+import { ColorPicker } from "./src/color_picker.js";
 
-const renderer= new Renderer(document.querySelector("#c"));
+const canvas = document.querySelector("#c");
+const renderer= new Renderer(canvas);
 
+const color_picker=new ColorPicker(document.getElementById("color_picker"),document.getElementById("color_container"));
 
-let mx = 100;
-let my = 100;
-
-
-const place = new Place(renderer);
+const place = new Place(renderer,color_picker);
 
 const pos_label = document.getElementById("cursor_position");
+
+const api = new API(place);
 
 
 function main(time){
@@ -71,20 +72,12 @@ Ressource.load(
     ()=>{
         compile_programmes(renderer.gl);
         create_textures(renderer.gl);
-
-        place.clear_chunks();
-
-        console.log(MathUtils.rng(),MathUtils.rng(2),MathUtils.rng(20,30))
-
+        api.load_chuncks();
         requestAnimationFrame(main);
     }
 );
 
 
-//document.onmousemove = (e)=>{
-//    mx=e.clientX;
-//    my=e.clientY;
-//}
 
 // input gestion
 
@@ -131,35 +124,34 @@ function start_pan(x,y){
 }
 
 
-window.addEventListener("mousedown",(e)=>{
+canvas.addEventListener("mousedown",(e)=>{
     if(e.button === 1){
         start_pan(e.clientX,e.clientY);
     }
     if(e.button === 0){
-        const ids = place.cursor_pos_to_chunk_pixel(place.cursor_x,place.cursor_y);
-        const chunk = place.chuncks[ids[0]];
-        chunk[ids[1]] = 2;
-        place.set_chunk(ids[0],chunk);
+        place.lock_cursor(e.clientX,e.clientY);
+    }
+    if(e.button === 2){
+        place.unlock_cursor();
     }
 });
 
-window.addEventListener("mouseup",(e)=>{
-    if(e.button === 1){
+document.addEventListener("mouseup",(e)=>{
+    if(panning && e.button === 1){
         panning=false;
     }
 });
 
 
-document.addEventListener("mousemove",(e)=>{
+canvas.addEventListener("mousemove",(e)=>{
     if(panning){
         const x = (pan_x-e.clientX)/place.camera.zoomLevel;
         const y = (pan_y-e.clientY)/place.camera.zoomLevel;
         place.camera.set(cam_x+x,cam_y+y)
     }
 
-    place.set_cursor_pos(e.clientX,e.clientY);
-    const ids = place.cursor_pos_to_chunk_pixel(place.cursor_x,place.cursor_y);
-    pos_label.innerHTML="("+place.cursor_x+", "+place.cursor_y+") | " +ids[0] +" | "+ids[1];
+    place.move_cursor(e.clientX,e.clientY);
+    pos_label.innerHTML="("+place.cursor_x+", "+place.cursor_y+")";
 });
 
 document.addEventListener("wheel",(e)=>{
@@ -169,6 +161,16 @@ document.addEventListener("wheel",(e)=>{
     }
     place.camera.zoom_in();
 });
+
+
+document.getElementById("OK_bnt").onclick=(e)=>{
+    const ids = place.cursor_pos_to_chunk_pixel(place.cursor_x,place.cursor_y);
+    api.set_pixel(ids[0],ids[1],color_picker.color_index,(data,id)=>{
+        place.compute_chunk_texture(data,id);
+        place.unlock_cursor();
+    });
+};
+
 
 
 

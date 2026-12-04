@@ -7,21 +7,12 @@
 		<link rel="stylesheet" href="./style.css" />
 	</head>
 	<body>
-        <div id="ui">
-            <div class="cam_info"><label id="cursor_position">(999,999)</label></div>
-			<div id="color_picker">
-				<div id="color_container">
-					<div class="color color_enable"></div>
-					<div class="color color_enable"></div>
-					<div class="color color_enable color_active"></div>
-					<div class="color color_enable"></div>
-					<div class="color color_enable"></div>
-					<div class="color color_enable"></div>
-					<div class="color color_enable"></div>
-					<div class="color color_enable"></div>
-				</div>
+		<div class="cam_info"><label id="cursor_position">(999,999)</label></div>
+		<div id="color_picker" class="hide">
+			<div id="color_container">
 			</div>
-        </div>
+			<button id="OK_bnt">OK</button>
+		</div>
         <canvas id="c"></canvas>
 		<script src="./main.js" type="module"></script>
 	</body>

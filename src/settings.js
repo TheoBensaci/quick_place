@@ -1,0 +1,2 @@
+export const CHUNK_SIZE = 100;
+export const FULL_IMAGE_SIZE=10;
