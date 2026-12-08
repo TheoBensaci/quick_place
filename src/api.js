@@ -31,14 +31,14 @@ export const COLOR_PALETTE=[
 
 export class API{
 
-    constructor(place){
-        this.place = place;
+    constructor(){
+        this.token="";
         this.chuncks = [];
+        this.hashs=[];
     }
 
-    load_chuncks(){
-        this.#clear_chunks();
-        this.place.compute_textures(this.chuncks);
+    load_token(callback){
+
     }
 
     #clear_chunks(){
@@ -51,8 +51,19 @@ export class API{
         }
     }
 
-    get_map(){
-        // TODO
+    get_map(callback){
+        this.#clear_chunks();
+        callback(this.chuncks);
+    }
+
+    async get_hashs(){
+        return new Promise((resolve) => {
+            resolve([]);
+        });
+    }
+
+    get_chunk(id,callback){
+        // todo
     }
 
     set_pixel(chunck_id,pixel_id,color_id,callback){

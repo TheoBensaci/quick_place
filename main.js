@@ -18,7 +18,7 @@ const place = new Place(renderer,color_picker);
 
 const pos_label = document.getElementById("cursor_position");
 
-const api = new API(place);
+const api = new API();
 
 
 function main(time){
@@ -82,7 +82,11 @@ Ressource.load(
 
         compile_programmes(renderer.gl);
         create_textures(renderer.gl,texture_params);
-        api.load_chuncks();
+        api.get_map((data)=>{
+            place.compute_textures(data);
+        });
+
+        api.get_hashs().then(data=>{console.log(data)});
         requestAnimationFrame(main);
     }
 );
@@ -112,11 +116,7 @@ document.addEventListener("keydown",(e)=>{
         case 50:
             place.camera.zoom_out();
             break;
-        case 32 :
-            test();
-            break;
     }
-    console.log(place.camera.x,place.camera.y);
 });
 
 let pan_x=0;
@@ -180,14 +180,3 @@ document.getElementById("OK_bnt").onclick=(e)=>{
         place.unlock_cursor();
     });
 };
-
-
-
-
-function test(){
-    const d =[];
-    for (let index = 0; index < 100 * 100; index++) {
-        d.push(MathUtils.rng_int(0,COLOR_PALETTE.length));
-    }
-    place.set_chunk(0,d);
-}

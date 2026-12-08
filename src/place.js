@@ -145,6 +145,10 @@ export class Place{
                     val : [[this.mouse_x,this.mouse_y]],
                     type:"2fv"
                 },
+                u_zoom:{
+                    val : [this.camera.zoomLevel],
+                    type:"1f"
+                },
                 u_matrix :{
                     val:[false,
                         TM2D.init()
@@ -177,7 +181,6 @@ export class Place{
     move_cursor(clientX,clientY){
         this.mouse_x = clientX;
         this.mouse_y = clientY;
-        console.log(this.mouse_x,this.mouse_y);
         if(this.is_lock_cusor)return;
         this.#set_cursor_pos(clientX,clientY);
     }

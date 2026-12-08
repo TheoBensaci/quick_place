@@ -19,5 +19,5 @@ void main() {
     gl_Position = norm_to_res(pos);
     v_uv = a_uv;
 
-    v_mouse_distance= norm_to_res(u_mouse_pos).xy-gl_Position.xy;
+    v_mouse_distance = norm_to_res(u_mouse_pos).xy-gl_Position.xy;
 }
