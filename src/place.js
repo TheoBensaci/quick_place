@@ -63,6 +63,10 @@ export class Place{
 
         this.cursor_x=0;
         this.cursor_y=0;
+
+        this.mouse_x=0;
+        this.mouse_y=0;
+
         this.is_lock_cusor=false;
         this.#set_cursor_pos(center, center);
     }
@@ -128,15 +132,22 @@ export class Place{
         }
 
         objs.push(
-            new RenderObject("cursor",Renderer.SHAPES.SQUARE,Ressource.get("test"),{
+            new RenderObject("cursor",Renderer.SHAPES.SQUARE,Ressource.get("cursor_texture"),{
                 u_color_1 : {
-                    val : [[0.5,0,0,0]],
+                    val : [[0.2,0.2,0.2,0.5]],
                     type : "4fv"
+                },
+                u_color_2 : {
+                    val : [[0.4,0.4,0.4,0.5]],
+                    type : "4fv"
+                },
+                u_mouse_pos:{
+                    val : [[this.mouse_x,this.mouse_y]],
+                    type:"2fv"
                 },
                 u_matrix :{
                     val:[false,
                         TM2D.init()
-                            .scale(3,3)
                             .translate(-49.5 + this.cursor_x,-49.5 + this.cursor_y)
                             .apply(this.camera.get_tranform_matrix())
                         .build()],
@@ -164,6 +175,9 @@ export class Place{
     }
 
     move_cursor(clientX,clientY){
+        this.mouse_x = clientX;
+        this.mouse_y = clientY;
+        console.log(this.mouse_x,this.mouse_y);
         if(this.is_lock_cusor)return;
         this.#set_cursor_pos(clientX,clientY);
     }

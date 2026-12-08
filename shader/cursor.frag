@@ -1,26 +1,23 @@
 precision mediump float;
 
-#define LINE_SIZE 0.1;
-#define MULT 3.0;
+#define HILIGHT_STRENGHT = 10.
 
 uniform sampler2D u_image;
 
 uniform vec4 u_color_1;
+uniform vec4 u_color_2;
+
+varying vec2 v_mouse_distance;
 
 varying vec2 v_uv;
 
 void main() {
-    vec2 uv = v_uv * MULT;
-    uv = fract(uv);
+    vec4 tex = texture2D(u_image,v_uv);
+    float strength HILIGHT_STRENGHT;
+    float t = 1.-clamp(length(v_mouse_distance *strength),0.,1.);
 
-    float line_size = LINE_SIZE;
-    vec2 line= vec2(line_size/2.0,(1.-line_size/2.0));
-    if(uv.x >= line.x && uv.x <= line.y && uv.y >= line.x && uv.y <= line.y){
-        discard;
-    }
+    vec4 color = mix(u_color_1,u_color_2,t);
 
 
-
-
-    gl_FragColor=vec4(0,0,0,0.2);
+    gl_FragColor=tex * color;
 }

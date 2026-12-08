@@ -38,11 +38,11 @@ function compile_programmes(gl){
  * Transfrom all ressource of type Image into a texture usable by webGL
  * @param {*} gl
  */
-function create_textures(gl){
+function create_textures(gl,textures_params){
     for (const value of Ressource.get_all(RessourceType.Image)) {
         const img = value.value;
         const key = value.key;
-        const tex = image_to_texture(gl,img);
+        const tex = image_to_texture(gl,img,(textures_params[key]?textures_params[key]:null));
         Ressource.set(
             key,
             {
@@ -64,14 +64,24 @@ Ressource.load(
     [
         {name : "test",type : RessourceType.Image, src : "./img.jpeg"},
         {name : "no_ai", type : RessourceType.Image, src : "./.NO_AI/no_ai_1.png"},
-        {name : "test_sound", type : RessourceType.Audio, src : "./test_sound.mp3"},
-        raw_program("transform","/shader/transfrom_sprite"),
-        raw_program("background","/shader/background"),
-        raw_program("cursor","/shader/cursor")
+        {name : "cursor_texture", type : RessourceType.Image, src : "./ressource/cursor.png"},
+        {name : "test_sound", type : RessourceType.Audio, src : "./ressource/test_sound.mp3"},
+        raw_program("transform","./shader/transfrom_sprite"),
+        raw_program("background","./shader/background"),
+        raw_program("cursor","./shader/cursor")
     ],
     ()=>{
+        const texture_params={
+            cursor_texture : (gl)=>{
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+            }
+        }
+
         compile_programmes(renderer.gl);
-        create_textures(renderer.gl);
+        create_textures(renderer.gl,texture_params);
         api.load_chuncks();
         requestAnimationFrame(main);
     }
@@ -82,19 +92,19 @@ Ressource.load(
 // input gestion
 
 document.addEventListener("keydown",(e)=>{
-    console.log(e);
+    const speed=10;
     switch(e.keyCode){
         case 87:
-            place.camera.move(0,20);
+            place.camera.move(0,-speed);
             break;
         case 83:
-            place.camera.move(0,-20);
+            place.camera.move(0,speed);
             break;
         case 68:
-            place.camera.move(-20,0);
+            place.camera.move(speed,0);
             break;
         case 65:
-            place.camera.move(20,0);
+            place.camera.move(-speed,0);
             break;
         case 49:
             place.camera.zoom_in();
