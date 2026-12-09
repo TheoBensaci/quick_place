@@ -4,8 +4,9 @@ import { Renderer} from "./src/render.js";
 import { Ressource, RessourceType } from "./src/ressource.js";
 import { image_to_texture} from "./src/render-utils.js";
 import { Place } from "./src/place.js";
-import { API } from "./src/api.js";
+import { API, clear_chunks, load_img } from "./src/api.js";
 import { ColorPicker } from "./src/color_picker.js";
+import { UPDATE_INTERVAL } from "./src/settings.js";
 
 const canvas = document.querySelector("#c");
 const renderer= new Renderer(canvas);
@@ -78,9 +79,8 @@ Ressource.load(
 
         compile_programmes(renderer.gl);
         create_textures(renderer.gl,texture_params);
-        api.get_all_chunks().then((chunks,hashs)=>{
+        api.get_all_chunks().then(([chunks,hashs])=>{
             place.set_all_chunks(chunks,hashs);
-            place.compute_textures(chunks);
         });
 
         api.get_hashs().then(data=>{console.log(data)});
@@ -112,6 +112,12 @@ document.addEventListener("keydown",(e)=>{
             break;
         case 50:
             place.camera.zoom_out();
+            break;
+        case 32:
+            if (true){
+                load_img("./ressource/peak.jpg",(d)=>{
+                });
+            }
             break;
     }
 });
@@ -172,8 +178,8 @@ document.addEventListener("wheel",(e)=>{
 
 document.getElementById("OK_bnt").onclick=(e)=>{
     const ids = place.cursor_pos_to_chunk_pixel(place.cursor_x,place.cursor_y);
-    api.set_pixel(ids[0],ids[1],color_picker.color_index).then((data,id)=>{
-        place.compute_chunk_texture(data,id);
+    api.set_pixel(ids[0],ids[1],color_picker.color_index).then(([data,id,hash])=>{
+        place.set_chunk(id,data,hash);
         place.unlock_cursor();
     });
 };
@@ -181,3 +187,15 @@ document.getElementById("OK_bnt").onclick=(e)=>{
 document.getElementById("CANCEL_bnt").onclick=(e)=>{
     place.unlock_cursor();
 };
+
+
+const interval = setInterval(()=>{
+    api.get_hashs().then(hashs=>{
+        const result = place.get_outdated_chunks(hashs);
+        for(const r of result){
+            api.get_chunk(r).then(([data,hash])=>{
+                place.set_chunk(r,data,hash);
+            });
+        }
+    });
+},UPDATE_INTERVAL);

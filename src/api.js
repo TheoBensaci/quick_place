@@ -28,8 +28,6 @@ export const COLOR_PALETTE=[
 ];
 
 
-const UPDATE_INTERVAL=10;
-
 function get_color_in_pallet(rgba){
     let min_score=260100; // 4(255²)
     let min_index=-1;
@@ -51,7 +49,7 @@ function get_color_in_pallet(rgba){
 let chuncks=[];
 let hashs=[];
 
-function clear_chunks(){
+export function clear_chunks(){
     for (let index = 0; index < FULL_IMAGE_SIZE*FULL_IMAGE_SIZE; index++) {
         const data=[];
         for (let index = 0; index < CHUNK_SIZE*CHUNK_SIZE; index++) {
@@ -60,11 +58,12 @@ function clear_chunks(){
         chuncks[index] = data
         hashs[index] = 0;
     }
+    console.log(chuncks);
 }
 
 clear_chunks();
 
-function load_img(src){
+export function load_img(src,callback){
     const canvas = document.createElement("canvas");
     const img = new Image();
     img.src=src;
@@ -73,27 +72,33 @@ function load_img(src){
         canvas.height=img.height;
         const c = canvas.getContext("2d");
         c.drawImage(img,0,0);
-
         // load img
         let data = c.getImageData(0,0,img.width,img.height).data;
-        const w = Math.ceil(img.width/CHUNK_SIZE);
         for (let index = 0; index < img.width*img.height; index++) {
             const pixel_id = index * 4;
             const x = index % img.width;
-            const y = Math.floor(index/img.width);
-            const chunk_id_x = Math.floor(x/CHUNK_SIZE);
-            const chunk_id_y = Math.floor(y/CHUNK_SIZE);
-            console.log(chunk_id_x,chunk_id_y)
-            chuncks[chunk_id_x+chunk_id_y * FULL_IMAGE_SIZE][x+y*CHUNK_SIZE]=get_color_in_pallet(
+            const y = Math.floor(index / img.width);
+            const chunk_x = Math.floor(x/CHUNK_SIZE);
+            const chunk_y = Math.floor(y/CHUNK_SIZE);
+
+            const chunk_id = chunk_x + chunk_y * FULL_IMAGE_SIZE;//x + y * FULL_IMAGE_SIZE;
+            const p = x % CHUNK_SIZE + ( y % CHUNK_SIZE )*CHUNK_SIZE;
+            hashs[chunk_id]++;
+            chuncks[chunk_id][p]=get_color_in_pallet(
                 [
                     data[pixel_id+0],data[pixel_id+1],
                     data[pixel_id+2],data[pixel_id+3]
                 ]);
         }
+        callback(chuncks);
     }
 }
 
-load_img("./ressource/a.png");
+function deepcopy(array){
+    return JSON.parse(JSON.stringify(array))
+}
+
+
 
 export class API{
 
@@ -108,20 +113,22 @@ export class API{
 
     async get_all_chunks(){
         return new Promise((resolve, reject)=>{
-            resolve(chuncks,hashs);
+            load_img("./ressource/guns.png",(data)=>{
+                resolve([deepcopy(chuncks),deepcopy(hashs)]);
+            });
         })
     }
 
     async get_hashs(){
         return new Promise((resolve,reject) => {
-            resolve([]);
+            resolve(deepcopy(hashs));
         });
     }
 
     async get_chunk(id){
         // todo
         return new Promise((resolve,reject) => {
-            resolve(this.chuncks[id]);
+            resolve([chuncks[id],hashs[id]]);
         });
     }
 
@@ -129,7 +136,7 @@ export class API{
         chuncks[chunck_id][pixel_id]=color_id;
         hashs[chunck_id]++;
         return new Promise((resolve,reject) => {
-            resolve(chuncks[chunck_id],chunck_id,hashs[chunck_id]);
+            resolve([chuncks[chunck_id].slice(),chunck_id,hashs[chunck_id]]);
         });
     }
 }

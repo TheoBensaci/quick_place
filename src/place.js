@@ -52,7 +52,7 @@ const SIZE = CHUNK_SIZE*FULL_IMAGE_SIZE;
 export class Place{
     constructor(renderer,color_picker){
         this.camera = new Camera(renderer.gl.canvas,[-50,SIZE-50,-50,SIZE-50]);
-        const center = (CHUNK_SIZE*FULL_IMAGE_SIZE)/2 - CHUNK_SIZE/2;
+        const center = 0;//(CHUNK_SIZE*FULL_IMAGE_SIZE)/2 - CHUNK_SIZE/2;
         this.camera.x = center;
         this.camera.y = center;
 
@@ -84,18 +84,20 @@ export class Place{
     set_chunk(index,value,hash){
         this.chunks_data[index] = value;
         this.chunks_hash[index] = hash;
-        this.textures[index] = this.compute_chunk(index);
+        this.compute_chunk_texture(value,index);
     }
 
     set_all_chunks(values,hashs){
-        this.chunks_data = values;
-        this.chunks_hash = hashs;
+        for (let index = 0; index < values.length; index++) {
+            this.chunks_data[index]=values[index];
+            this.chunks_hash[index]=hashs[index];
+        }
         this.compute_textures(this.chunks_data);
     }
 
     get_outdated_chunks(hashs){
         const result = [];
-        for (let index = 0; index < this.chunks_hash; index++) {
+        for (let index = 0; index < this.chunks_hash.length; index++) {
             if(hashs[index] !== this.chunks_hash[index]){
                 result.push(index);
             }
