@@ -57,12 +57,22 @@ export class Place{
         this.camera.y = center;
 
         this.color_picker=color_picker;
+        this.color_picker.on_color_selected=(index)=>{
+            this.cursor_color=index;
+            this.recompute_cursor_chunk(false);
+        }
+
+
+        this.chunks_data=[];
+        this.chunks_hash=[];
 
         this.renderer = renderer;
         this.textures=[];
 
         this.cursor_x=0;
         this.cursor_y=0;
+
+        this.cursor_color=-1;
 
         this.mouse_x=0;
         this.mouse_y=0;
@@ -71,9 +81,26 @@ export class Place{
         this.#set_cursor_pos(center, center);
     }
 
-    set_chunk(index,value){
-        this.chuncks[index] = value;
+    set_chunk(index,value,hash){
+        this.chunks_data[index] = value;
+        this.chunks_hash[index] = hash;
         this.textures[index] = this.compute_chunk(index);
+    }
+
+    set_all_chunks(values,hashs){
+        this.chunks_data = values;
+        this.chunks_hash = hashs;
+        this.compute_textures(this.chunks_data);
+    }
+
+    get_outdated_chunks(hashs){
+        const result = [];
+        for (let index = 0; index < this.chunks_hash; index++) {
+            if(hashs[index] !== this.chunks_hash[index]){
+                result.push(index);
+            }
+        }
+        return result;
     }
 
     compute_textures(chunks){
@@ -82,8 +109,15 @@ export class Place{
         }
     }
 
-    compute_chunk_texture(chunkData,index){
-        this.textures[index]=texture_from_chunk(this.renderer.gl,CHUNK_SIZE,CHUNK_SIZE,chunkData);
+    compute_chunk_texture(chunkData,index,preview_cursor=true){
+        const d = chunkData.slice();
+        if(preview_cursor&&this.cursor_color>=0){
+            const ids = this.cursor_pos_to_chunk_pixel(this.cursor_x,this.cursor_y);
+            if(index === ids[0]){
+                d[ids[1]]=this.cursor_color;
+            }
+        }
+        this.textures[index]=texture_from_chunk(this.renderer.gl,CHUNK_SIZE,CHUNK_SIZE,d);
     }
 
     draw(time){
@@ -193,6 +227,11 @@ export class Place{
         return [chunck_id,pixel_id];
     }
 
+    recompute_cursor_chunk(clear){
+        const ids = this.cursor_pos_to_chunk_pixel(this.cursor_x,this.cursor_y);
+        this.compute_chunk_texture(this.chunks_data[ids[0]],ids[0],!clear);
+    }
+
     lock_cursor(clientX,clientY){
         const r = this.client_pos_to_cursor_pos(clientX,clientY);
         if(this.is_lock_cusor){
@@ -202,13 +241,17 @@ export class Place{
             }
         }
         if(this.is_cursor_pos_out_of_canvas(r[2],r[3]))return;
+        this.recompute_cursor_chunk(true);
         this.#set_cursor_pos(clientX,clientY);
         this.is_lock_cusor=true;
         this.color_picker.toggle_color_picker(true);
+        this.recompute_cursor_chunk(false);
     }
 
     unlock_cursor(){
         this.is_lock_cusor=false;
+        this.cursor_color=-1;
+        this.recompute_cursor_chunk(true);
         this.color_picker.toggle_color_picker(false);
     }
 }

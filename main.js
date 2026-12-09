@@ -1,19 +1,15 @@
 "use strict";
 
-import { RenderObject, Renderer} from "./src/render.js";
+import { Renderer} from "./src/render.js";
 import { Ressource, RessourceType } from "./src/ressource.js";
-import {TM2D, image_to_texture} from "./src/render-utils.js";
-import { Camera } from "./src/camera.js";
+import { image_to_texture} from "./src/render-utils.js";
 import { Place } from "./src/place.js";
-import { MathUtils } from "./src/math-utils.js";
-import { API, COLOR_PALETTE } from "./src/api.js";
+import { API } from "./src/api.js";
 import { ColorPicker } from "./src/color_picker.js";
 
 const canvas = document.querySelector("#c");
 const renderer= new Renderer(canvas);
-
 const color_picker=new ColorPicker(document.getElementById("color_picker"),document.getElementById("color_container"));
-
 const place = new Place(renderer,color_picker);
 
 const pos_label = document.getElementById("cursor_position");
@@ -82,8 +78,9 @@ Ressource.load(
 
         compile_programmes(renderer.gl);
         create_textures(renderer.gl,texture_params);
-        api.get_map((data)=>{
-            place.compute_textures(data);
+        api.get_all_chunks().then((chunks,hashs)=>{
+            place.set_all_chunks(chunks,hashs);
+            place.compute_textures(chunks);
         });
 
         api.get_hashs().then(data=>{console.log(data)});
@@ -175,8 +172,12 @@ document.addEventListener("wheel",(e)=>{
 
 document.getElementById("OK_bnt").onclick=(e)=>{
     const ids = place.cursor_pos_to_chunk_pixel(place.cursor_x,place.cursor_y);
-    api.set_pixel(ids[0],ids[1],color_picker.color_index,(data,id)=>{
+    api.set_pixel(ids[0],ids[1],color_picker.color_index).then((data,id)=>{
         place.compute_chunk_texture(data,id);
         place.unlock_cursor();
     });
+};
+
+document.getElementById("CANCEL_bnt").onclick=(e)=>{
+    place.unlock_cursor();
 };

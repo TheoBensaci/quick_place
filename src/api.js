@@ -25,50 +25,112 @@ export const COLOR_PALETTE=[
     [137,141,144,255],
     [212,215,217,255],
     [255,255,255,255],
-]
+];
 
 
+const UPDATE_INTERVAL=10;
+
+function get_color_in_pallet(rgba){
+    let min_score=260100; // 4(255²)
+    let min_index=-1;
+    for (let c = 0; c < COLOR_PALETTE.length; c++) {
+
+        let v = 0;
+        for (let j = 0; j < 4; j++) {
+            v+=Math.pow((COLOR_PALETTE[c][j] - rgba[j]),2);
+        }
+        if(v<min_score){
+            min_index=c;
+            min_score=v;
+        }
+    }
+    return min_index;
+}
+
+// dummy
+let chuncks=[];
+let hashs=[];
+
+function clear_chunks(){
+    for (let index = 0; index < FULL_IMAGE_SIZE*FULL_IMAGE_SIZE; index++) {
+        const data=[];
+        for (let index = 0; index < CHUNK_SIZE*CHUNK_SIZE; index++) {
+            data.push(COLOR_PALETTE.length-1);
+        }
+        chuncks[index] = data
+        hashs[index] = 0;
+    }
+}
+
+clear_chunks();
+
+function load_img(src){
+    const canvas = document.createElement("canvas");
+    const img = new Image();
+    img.src=src;
+    img.onload=()=>{
+        canvas.width=img.width;
+        canvas.height=img.height;
+        const c = canvas.getContext("2d");
+        c.drawImage(img,0,0);
+
+        // load img
+        let data = c.getImageData(0,0,img.width,img.height).data;
+        const w = Math.ceil(img.width/CHUNK_SIZE);
+        for (let index = 0; index < img.width*img.height; index++) {
+            const pixel_id = index * 4;
+            const x = index % img.width;
+            const y = Math.floor(index/img.width);
+            const chunk_id_x = Math.floor(x/CHUNK_SIZE);
+            const chunk_id_y = Math.floor(y/CHUNK_SIZE);
+            console.log(chunk_id_x,chunk_id_y)
+            chuncks[chunk_id_x+chunk_id_y * FULL_IMAGE_SIZE][x+y*CHUNK_SIZE]=get_color_in_pallet(
+                [
+                    data[pixel_id+0],data[pixel_id+1],
+                    data[pixel_id+2],data[pixel_id+3]
+                ]);
+        }
+    }
+}
+
+load_img("./ressource/a.png");
 
 export class API{
 
     constructor(){
         this.token="";
-        this.chuncks = [];
-        this.hashs=[];
     }
 
-    load_token(callback){
+    async load_token(){
 
     }
 
-    #clear_chunks(){
-        for (let index = 0; index < FULL_IMAGE_SIZE*FULL_IMAGE_SIZE; index++) {
-            const data=[];
-            for (let index = 0; index < CHUNK_SIZE*CHUNK_SIZE; index++) {
-                data.push(COLOR_PALETTE.length-1);
-            }
-            this.chuncks[index] = data
-        }
-    }
 
-    get_map(callback){
-        this.#clear_chunks();
-        callback(this.chuncks);
+    async get_all_chunks(){
+        return new Promise((resolve, reject)=>{
+            resolve(chuncks,hashs);
+        })
     }
 
     async get_hashs(){
-        return new Promise((resolve) => {
+        return new Promise((resolve,reject) => {
             resolve([]);
         });
     }
 
-    get_chunk(id,callback){
+    async get_chunk(id){
         // todo
+        return new Promise((resolve,reject) => {
+            resolve(this.chuncks[id]);
+        });
     }
 
-    set_pixel(chunck_id,pixel_id,color_id,callback){
-        this.chuncks[chunck_id][pixel_id]=color_id;
-        callback(this.chuncks[chunck_id],chunck_id);
+    async set_pixel(chunck_id,pixel_id,color_id){
+        chuncks[chunck_id][pixel_id]=color_id;
+        hashs[chunck_id]++;
+        return new Promise((resolve,reject) => {
+            resolve(chuncks[chunck_id],chunck_id,hashs[chunck_id]);
+        });
     }
 }
 

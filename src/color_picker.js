@@ -8,6 +8,9 @@ export class ColorPicker{
 
         this.color_picker_holder=color_picker_holder;
 
+        this.on_color_selected=(index) =>{};
+        this.on_color_validated=(index) =>{};
+
 
         // init color
         for (const iterator of COLOR_PALETTE) {
@@ -28,8 +31,11 @@ export class ColorPicker{
     }
 
 
+
+
     select_color(id){
         this.color_index = id;
+        this.on_color_selected(id);
         for (const iterator of this.color_selectors) {
             iterator.classList.remove("color_active");
         }
