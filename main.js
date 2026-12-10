@@ -33,8 +33,6 @@ function main(time){
     requestAnimationFrame(main);
 }
 
-requestAnimationFrame(main);
-
 
 function compile_programmes(gl){
     const raw_progs=Ressource.get_all(RessourceType.Program);
@@ -130,6 +128,7 @@ Ressource.load(
             document.getElementById("color_picker").hidden=false;
             document.getElementById("cam_info").hidden=false;
         });
+        requestAnimationFrame(main);
     }
 );
 
@@ -153,10 +152,10 @@ document.getElementById("CANCEL_bnt").onclick=(e)=>{
     place.unlock_cursor();
 };
 
-document.getElementById("CANCEL_bnt").onclick=(e)=>{
-    place.unlock_cursor();
+document.getElementById("OP_CLEAR_bnt").onclick=(e)=>{
+    api.op_clear();
 };
 
-document.getElementById("CANCEL_bnt").onclick=(e)=>{
-    place.unlock_cursor();
+document.getElementById("OP_TIMELAPS_bnt").onclick=(e)=>{
+    api.op_timelaps();
 };

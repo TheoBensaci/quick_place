@@ -176,6 +176,10 @@ button:hover{
     opacity: 1;
 }
 
+#operator_menu:hover button:hover{
+    transform:scale(1.1);
+}
+
 
 #operator_menu label{
     align-self: center;

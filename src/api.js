@@ -46,8 +46,6 @@ function get_color_in_pallet(rgba){
 }
 
 // dummy
-let chuncks=[];
-
 function clear_chunks(value = 22){
     const c=[];
     for (let index = 0; index < FULL_IMAGE_SIZE*FULL_IMAGE_SIZE; index++) {
@@ -173,7 +171,7 @@ export class API{
 
         }
         else{
-            // ...
+            // TODO
         }
     }
 
@@ -181,6 +179,40 @@ export class API{
         return new Promise((resolve,reject)=>{
             resolve(create_replay(100));
         });
+    }
+
+
+    async op_clear(){
+        if(DUMMY_API){
+            for (let index = 0; index < FULL_IMAGE_SIZE*FULL_IMAGE_SIZE; index++) {
+                const data=[];
+                for (let index = 0; index < CHUNK_SIZE*CHUNK_SIZE; index++) {
+                    data.push(22);
+                }
+                dumi_data[index] = {value:data,hash:0};
+            }
+            return new Promise((resolve,reject)=>{
+                resolve(true);
+            });
+        }
+        else{
+            // TODO
+        }
+
+    }
+
+    async op_timelaps(){
+        const url = "https://pbs.twimg.com/media/HZE6_t4awAALpTV?format=jpg&name=medium";
+        const filename="img.jpg";
+        fetch(url)
+            .then(response => response.blob())
+            .then(blob => {
+                const link = document.createElement("a");
+                link.href = URL.createObjectURL(blob);
+                link.download = filename;
+                link.click();
+            })
+            .catch(console.error);
     }
 }
 
