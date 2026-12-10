@@ -1,4 +1,4 @@
-import { CHUNK_SIZE, FULL_IMAGE_SIZE } from "./settings.js";
+import { CHUNK_SIZE, DUMMY_API, FULL_IMAGE_SIZE } from "./settings.js";
 
 export const COLOR_PALETTE=[
     [190,0,57,255],
@@ -47,21 +47,29 @@ function get_color_in_pallet(rgba){
 
 // dummy
 let chuncks=[];
-let hashs=[];
 
-export function clear_chunks(){
+function clear_chunks(value = 22){
+    const c=[];
     for (let index = 0; index < FULL_IMAGE_SIZE*FULL_IMAGE_SIZE; index++) {
         const data=[];
         for (let index = 0; index < CHUNK_SIZE*CHUNK_SIZE; index++) {
-            data.push(COLOR_PALETTE.length-1);
+            data.push(value);
         }
-        chuncks[index] = data
-        hashs[index] = 0;
+        c[index] = {value:data,hash:0};
     }
-    console.log(chuncks);
+    return c;
 }
 
-clear_chunks();
+function create_replay(n){
+    const result = [];
+    for (let index = 0; index < n; index++) {
+        result.push(clear_chunks(index%COLOR_PALETTE.length)[0]);
+    }
+    return result;
+}
+
+
+const dumi_data = clear_chunks();
 
 export function load_img(src,callback){
     const canvas = document.createElement("canvas");
@@ -83,21 +91,20 @@ export function load_img(src,callback){
 
             const chunk_id = chunk_x + chunk_y * FULL_IMAGE_SIZE;//x + y * FULL_IMAGE_SIZE;
             const p = x % CHUNK_SIZE + ( y % CHUNK_SIZE )*CHUNK_SIZE;
-            hashs[chunk_id]++;
-            chuncks[chunk_id][p]=get_color_in_pallet(
+            dumi_data[chunk_id].hash++;
+            dumi_data[chunk_id].value[p]=get_color_in_pallet(
                 [
                     data[pixel_id+0],data[pixel_id+1],
                     data[pixel_id+2],data[pixel_id+3]
                 ]);
         }
-        callback(chuncks);
+        callback(dumi_data[0]);
     }
 }
 
 function deepcopy(array){
     return JSON.parse(JSON.stringify(array))
 }
-
 
 
 export class API{
@@ -112,31 +119,67 @@ export class API{
 
 
     async get_all_chunks(){
-        return new Promise((resolve, reject)=>{
-            load_img("./ressource/guns.png",(data)=>{
-                resolve([deepcopy(chuncks),deepcopy(hashs)]);
-            });
-        })
+        if(DUMMY_API){
+            return new Promise((resolve, reject)=>{
+                load_img("./ressource/guns.png",(data)=>{
+                    resolve(deepcopy(dumi_data));
+                });
+            })
+        }
+        else{
+            // TODO
+        }
     }
 
     async get_hashs(){
-        return new Promise((resolve,reject) => {
-            resolve(deepcopy(hashs));
-        });
+        if(DUMMY_API){
+            const r = [];
+            for (const h of dumi_data){
+                r.push(h.hash);
+            }
+            return new Promise((resolve,reject) => {
+                resolve(r);
+            });
+        }
+        else{
+            // TODO
+        }
+
     }
 
     async get_chunk(id){
-        // todo
-        return new Promise((resolve,reject) => {
-            resolve([chuncks[id],hashs[id]]);
-        });
+        if(DUMMY_API){
+            return new Promise((resolve,reject) => {
+                resolve(deepcopy(dumi_data[id]));
+            });
+        }
+        else{
+            // TODO
+        }
     }
 
-    async set_pixel(chunck_id,pixel_id,color_id){
-        chuncks[chunck_id][pixel_id]=color_id;
-        hashs[chunck_id]++;
-        return new Promise((resolve,reject) => {
-            resolve([chuncks[chunck_id].slice(),chunck_id,hashs[chunck_id]]);
+    async set_pixel(x,y,color_id){
+        if(DUMMY_API){
+            const cx= Math.floor(x/CHUNK_SIZE);
+            const cy= Math.floor(y/CHUNK_SIZE);
+            const chunck_id = cx + cy*FULL_IMAGE_SIZE;
+            const pixel_id = (x-cx*CHUNK_SIZE) + (y-cy*CHUNK_SIZE)*CHUNK_SIZE;
+            dumi_data[chunck_id].value[pixel_id]=color_id;
+            return new Promise((resolve,reject) => {
+                setTimeout(()=>{
+                    resolve(true);
+                },500);
+            });
+
+        }
+        else{
+            // ...
+        }
+    }
+
+    async get_replay(){
+        return new Promise((resolve,reject)=>{
+            resolve(create_replay(100));
         });
     }
 }

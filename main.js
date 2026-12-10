@@ -4,24 +4,36 @@ import { Renderer} from "./src/render.js";
 import { Ressource, RessourceType } from "./src/ressource.js";
 import { image_to_texture} from "./src/render-utils.js";
 import { Place } from "./src/place.js";
-import { API, clear_chunks, load_img } from "./src/api.js";
+import { API, load_img } from "./src/api.js";
 import { ColorPicker } from "./src/color_picker.js";
 import { UPDATE_INTERVAL } from "./src/settings.js";
+import { init_input } from "./src/input.js";
 
 const canvas = document.querySelector("#c");
 const renderer= new Renderer(canvas);
 const color_picker=new ColorPicker(document.getElementById("color_picker"),document.getElementById("color_container"));
 const place = new Place(renderer,color_picker);
-
-const pos_label = document.getElementById("cursor_position");
+place.hide=true;
 
 const api = new API();
+const picker_info = document.getElementById("color_picker_info");
 
+document.getElementById("color_picker_info").hidden=true;
+document.getElementById("color_picker").hidden=true;
+document.getElementById("cam_info").hidden=true;
+document.getElementById("operator_menu").hidden=false;
+
+const op = true;
+
+
+init_input(canvas,place);
 
 function main(time){
     place.draw(time);
     requestAnimationFrame(main);
 }
+
+requestAnimationFrame(main);
 
 
 function compile_programmes(gl){
@@ -57,6 +69,36 @@ function raw_program(name, source){
     return {name : name,type : RessourceType.Program, src : [source+".vert",source+".frag"]}
 }
 
+
+function color_picker_cooldown(sec){
+    place.couldown=sec;
+    picker_info.classList.add("info_disabled");
+    picker_info.innerHTML=place.couldown+"s";
+    function f(){
+        place.couldown--
+        picker_info.innerHTML=place.couldown+"s";
+        if(place.couldown<=0){
+            picker_info.classList.remove("info_disabled");
+            picker_info.innerHTML="click to place";
+        }
+        else{
+            setTimeout(f,1000);
+        }
+    }
+    setTimeout(f,1000);
+}
+
+const interval = setInterval(()=>{
+    api.get_hashs().then(hashs=>{
+        const result = place.get_outdated_chunks(hashs);
+        for(const r of result){
+            api.get_chunk(r).then((data)=>{
+                place.set_chunk(r,data);
+            });
+        }
+    });
+},UPDATE_INTERVAL);
+
 Ressource.load(
     [
         {name : "test",type : RessourceType.Image, src : "./img.jpeg"},
@@ -79,108 +121,31 @@ Ressource.load(
 
         compile_programmes(renderer.gl);
         create_textures(renderer.gl,texture_params);
-        api.get_all_chunks().then(([chunks,hashs])=>{
-            place.set_all_chunks(chunks,hashs);
-        });
 
-        api.get_hashs().then(data=>{console.log(data)});
-        requestAnimationFrame(main);
+        api.get_all_chunks().then((chunks)=>{
+            place.set_all_chunks(chunks);
+            place.hide=false;
+            document.getElementById("loading_icon").remove();
+            document.getElementById("color_picker_info").hidden=false;
+            document.getElementById("color_picker").hidden=false;
+            document.getElementById("cam_info").hidden=false;
+        });
     }
 );
 
 
-
-// input gestion
-
-document.addEventListener("keydown",(e)=>{
-    const speed=10;
-    switch(e.keyCode){
-        case 87:
-            place.camera.move(0,-speed);
-            break;
-        case 83:
-            place.camera.move(0,speed);
-            break;
-        case 68:
-            place.camera.move(speed,0);
-            break;
-        case 65:
-            place.camera.move(-speed,0);
-            break;
-        case 49:
-            place.camera.zoom_in();
-            break;
-        case 50:
-            place.camera.zoom_out();
-            break;
-        case 32:
-            if (true){
-                load_img("./ressource/peak.jpg",(d)=>{
-                });
-            }
-            break;
-    }
-});
-
-let pan_x=0;
-let pan_y=0;
-let cam_x=0;
-let cam_y = 0;
-let panning = false;
-
-function start_pan(x,y){
-    pan_x = x;
-    pan_y = y;
-    cam_x = place.camera.x;
-    cam_y = place.camera.y;
-    panning=true;
-}
-
-
-canvas.addEventListener("mousedown",(e)=>{
-    if(e.button === 1){
-        start_pan(e.clientX,e.clientY);
-    }
-    if(e.button === 0){
-        place.lock_cursor(e.clientX,e.clientY);
-    }
-    if(e.button === 2){
-        place.unlock_cursor();
-    }
-});
-
-document.addEventListener("mouseup",(e)=>{
-    if(panning && e.button === 1){
-        panning=false;
-    }
-});
-
-
-canvas.addEventListener("mousemove",(e)=>{
-    if(panning){
-        const x = (pan_x-e.clientX)/place.camera.zoomLevel;
-        const y = (pan_y-e.clientY)/place.camera.zoomLevel;
-        place.camera.set(cam_x+x,cam_y+y)
-    }
-
-    place.move_cursor(e.clientX,e.clientY);
-    pos_label.innerHTML="("+place.cursor_x+", "+place.cursor_y+")";
-});
-
-document.addEventListener("wheel",(e)=>{
-    if(e.deltaY>0){
-        place.camera.zoom_out();
-        return;
-    }
-    place.camera.zoom_in();
-});
-
-
 document.getElementById("OK_bnt").onclick=(e)=>{
     const ids = place.cursor_pos_to_chunk_pixel(place.cursor_x,place.cursor_y);
-    api.set_pixel(ids[0],ids[1],color_picker.color_index).then(([data,id,hash])=>{
-        place.set_chunk(id,data,hash);
-        place.unlock_cursor();
+    const color = color_picker.color_index;
+    if(color<0)return;
+    place.set_pixel(place.cursor_x,place.cursor_y,color);
+    place.unlock_cursor();
+    color_picker_cooldown(5);
+    api.set_pixel(place.cursor_x,place.cursor_y,color).then((result)=>{
+        if(!result){
+            place.dirty=false;
+            place.couldown=0;
+        }
     });
 };
 
@@ -188,14 +153,10 @@ document.getElementById("CANCEL_bnt").onclick=(e)=>{
     place.unlock_cursor();
 };
 
+document.getElementById("CANCEL_bnt").onclick=(e)=>{
+    place.unlock_cursor();
+};
 
-const interval = setInterval(()=>{
-    api.get_hashs().then(hashs=>{
-        const result = place.get_outdated_chunks(hashs);
-        for(const r of result){
-            api.get_chunk(r).then(([data,hash])=>{
-                place.set_chunk(r,data,hash);
-            });
-        }
-    });
-},UPDATE_INTERVAL);
+document.getElementById("CANCEL_bnt").onclick=(e)=>{
+    place.unlock_cursor();
+};

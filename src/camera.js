@@ -10,7 +10,7 @@ export class Camera{
     constructor(canvas,limits){
         this.x=0;
         this.y=0;
-        this.#zoomT=1;
+        this.#zoomT=0.5;
         this.zoomLevel = 0;
         this.zoom(this.#zoomT);
         this.canvas = canvas;

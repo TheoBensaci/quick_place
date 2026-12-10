@@ -52,9 +52,12 @@ const SIZE = CHUNK_SIZE*FULL_IMAGE_SIZE;
 export class Place{
     constructor(renderer,color_picker){
         this.camera = new Camera(renderer.gl.canvas,[-50,SIZE-50,-50,SIZE-50]);
-        const center = 0;//(CHUNK_SIZE*FULL_IMAGE_SIZE)/2 - CHUNK_SIZE/2;
+        const center = (CHUNK_SIZE*FULL_IMAGE_SIZE)/2 - CHUNK_SIZE/2;
         this.camera.x = center;
         this.camera.y = center;
+
+        this.camera.zoom(0.2);
+
 
         this.color_picker=color_picker;
         this.color_picker.on_color_selected=(index)=>{
@@ -64,7 +67,6 @@ export class Place{
 
 
         this.chunks_data=[];
-        this.chunks_hash=[];
 
         this.renderer = renderer;
         this.textures=[];
@@ -77,28 +79,45 @@ export class Place{
         this.mouse_x=0;
         this.mouse_y=0;
 
+
         this.is_lock_cusor=false;
         this.#set_cursor_pos(center, center);
+
+        this.replay=false;
+
+        this.dirty = false;     // if true, every chunk with the dirty flag will be considerate as outdated
+
+        this.hide=false;
+
+        this.couldown=0;
     }
 
-    set_chunk(index,value,hash){
+
+    set_chunk(index,value){
         this.chunks_data[index] = value;
-        this.chunks_hash[index] = hash;
+        this.chunks_data[index].dirty = false;
         this.compute_chunk_texture(value,index);
     }
 
-    set_all_chunks(values,hashs){
+    set_pixel(x,y,value){
+        const ids = this.cursor_pos_to_chunk_pixel(x,y);
+        this.chunks_data[ids[0]].value[ids[1]]=value;
+        this.chunks_data[ids[0]].dirty = true;
+        this.dirty=true;
+        this.compute_chunk_texture(this.chunks_data[ids[0]],ids[0]);
+    }
+
+    set_all_chunks(values){
         for (let index = 0; index < values.length; index++) {
             this.chunks_data[index]=values[index];
-            this.chunks_hash[index]=hashs[index];
         }
         this.compute_textures(this.chunks_data);
     }
 
     get_outdated_chunks(hashs){
         const result = [];
-        for (let index = 0; index < this.chunks_hash.length; index++) {
-            if(hashs[index] !== this.chunks_hash[index]){
+        for (let index = 0; index < this.chunks_data.length; index++) {
+            if((this.chunks_data[index].dirty && !this.dirty) || hashs[index] !== this.chunks_data[index].hash){
                 result.push(index);
             }
         }
@@ -112,7 +131,7 @@ export class Place{
     }
 
     compute_chunk_texture(chunkData,index,preview_cursor=true){
-        const d = chunkData.slice();
+        const d = chunkData.value.slice();
         if(preview_cursor&&this.cursor_color>=0){
             const ids = this.cursor_pos_to_chunk_pixel(this.cursor_x,this.cursor_y);
             if(index === ids[0]){
@@ -145,6 +164,11 @@ export class Place{
             })
         )
 
+        if(this.hide){
+            this.renderer.render(objs);
+            return;
+        }
+
         for (let index = 0; index < FULL_IMAGE_SIZE*FULL_IMAGE_SIZE; index++) {
 
             const x = (index % FULL_IMAGE_SIZE) * CHUNK_SIZE;
@@ -166,35 +190,36 @@ export class Place{
                 }
             }));
         }
-
-        objs.push(
-            new RenderObject("cursor",Renderer.SHAPES.SQUARE,Ressource.get("cursor_texture"),{
-                u_color_1 : {
-                    val : [[0.2,0.2,0.2,0.5]],
-                    type : "4fv"
-                },
-                u_color_2 : {
-                    val : [[0.4,0.4,0.4,0.5]],
-                    type : "4fv"
-                },
-                u_mouse_pos:{
-                    val : [[this.mouse_x,this.mouse_y]],
-                    type:"2fv"
-                },
-                u_zoom:{
-                    val : [this.camera.zoomLevel],
-                    type:"1f"
-                },
-                u_matrix :{
-                    val:[false,
-                        TM2D.init()
-                            .translate(-49.5 + this.cursor_x,-49.5 + this.cursor_y)
-                            .apply(this.camera.get_tranform_matrix())
-                        .build()],
-                    type : "Matrix3fv"
-                }
-            })
-        )
+        if(!this.replay){
+            objs.push(
+                new RenderObject("cursor",Renderer.SHAPES.SQUARE,Ressource.get("cursor_texture"),{
+                    u_color_1 : {
+                        val : [[0.2,0.2,0.2,0.5]],
+                        type : "4fv"
+                    },
+                    u_color_2 : {
+                        val : [[0.4,0.4,0.4,0.5]],
+                        type : "4fv"
+                    },
+                    u_mouse_pos:{
+                        val : [[this.mouse_x,this.mouse_y]],
+                        type:"2fv"
+                    },
+                    u_zoom:{
+                        val : [this.camera.zoomLevel],
+                        type:"1f"
+                    },
+                    u_matrix :{
+                        val:[false,
+                            TM2D.init()
+                                .translate(-49.5 + this.cursor_x,-49.5 + this.cursor_y)
+                                .apply(this.camera.get_tranform_matrix())
+                            .build()],
+                        type : "Matrix3fv"
+                    }
+                })
+            )
+        }
         this.renderer.render(objs);
     }
 
@@ -215,6 +240,7 @@ export class Place{
     }
 
     move_cursor(clientX,clientY){
+        if(this.replay)return;
         this.mouse_x = clientX;
         this.mouse_y = clientY;
         if(this.is_lock_cusor)return;
@@ -235,6 +261,8 @@ export class Place{
     }
 
     lock_cursor(clientX,clientY){
+        if(this.replay || this.couldown>0)return;
+
         const r = this.client_pos_to_cursor_pos(clientX,clientY);
         if(this.is_lock_cusor){
             if((r[0]===this.cursor_x && r[1] === this.cursor_y) || this.is_cursor_pos_out_of_canvas(r[2],r[3])){

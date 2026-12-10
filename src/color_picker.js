@@ -4,7 +4,6 @@ export class ColorPicker{
     constructor(color_picker_holder,color_container){
         this.color_index = -1;
         this.color_selectors=[];
-        this.cooldown=-1;
 
         this.color_picker_holder=color_picker_holder;
 
@@ -44,8 +43,13 @@ export class ColorPicker{
         }
     }
 
-    set_cooldown(cooldown){
-        this.cooldown=cooldown;
+    toggle_cooldown(state){
+        if(state){
+            this.color_picker_holder.classList.add("cooldown");
+        }
+        else{
+            this.color_picker_holder.classList.remove("cooldown");
+        }
     }
 
     lock_colors(){

@@ -7,7 +7,7 @@
 		<link rel="stylesheet" href="./style.css" />
 	</head>
 	<body>
-		<div class="cam_info"><label id="cursor_position">(999,999)</label></div>
+		<div id="cam_info" class="info"><label id="cursor_position">(---,---)</label></div>
 		<div id="color_picker" class="hide">
 			<div id="color_container">
 			</div>
@@ -16,6 +16,13 @@
 				<button id="OK_bnt">✓</button>
 			</div>
 		</div>
+		<div id="operator_menu" class="info">
+			<label>...</label>
+			<button id="op_clear">clear board</button>
+			<button id="op_timelaps">download time laps</button>
+		</div>
+		<div id="color_picker_info" class="info">click to place</div>
+		<div id="loading_icon">Loading...</div>
         <canvas id="c"></canvas>
 		<script src="./main.js" type="module"></script>
 	</body>
