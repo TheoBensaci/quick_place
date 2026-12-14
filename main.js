@@ -6,7 +6,7 @@ import { image_to_texture} from "./src/render-utils.js";
 import { Place } from "./src/place.js";
 import { API, COLOR_PALETTE, load_img } from "./src/api.js";
 import { ColorPicker } from "./src/color_picker.js";
-import { CHUNK_SIZE, UPDATE_INTERVAL } from "./src/settings.js";
+import { CHUNK_SIZE, PLACE_TIMEOUT, UPDATE_INTERVAL } from "./src/settings.js";
 import { init_input } from "./src/input.js";
 import { MathUtils } from "./src/math-utils.js";
 
@@ -19,10 +19,10 @@ const api = new API();
 const picker_info = document.getElementById("color_picker_info");
 
 
-function init(chunk_size,canavas_size){
+function init(chunk_size,canavas_size,spectate){
     let color_picker=new ColorPicker(document.getElementById("color_picker"),document.getElementById("color_container"));
     place = new Place(renderer,color_picker,chunk_size,canavas_size);
-
+    place.spectate=spectate;
     const interval = setInterval(()=>{
         api.get_hashs().then(hashs=>{
             const result = place.get_outdated_chunks(hashs);
@@ -42,7 +42,7 @@ function init(chunk_size,canavas_size){
         if(color<0)return;
         place.set_pixel(place.cursor_x,place.cursor_y,color);
         place.unlock_cursor();
-        color_picker_cooldown(0);
+        color_picker_cooldown(PLACE_TIMEOUT);
         api.set_pixel(place.cursor_x,place.cursor_y,color).then((result)=>{
             if(!result){
                 place.dirty=false;
@@ -139,14 +139,18 @@ Ressource.load(
         create_textures(renderer.gl,texture_params);
 
         api.load_token().then((op)=>{
-                api.get_all_chunks().then((chunks)=>{
-                    init(100,1000);
+                api.get_all_chunks().then(([chunks_width,chunks_height,chunk_size,chunks])=>{
+                    init(chunk_size,chunks_width,op);
                     place.set_all_chunks(chunks);
                     document.getElementById("loading_icon").classList.add("hidden")
-                    document.getElementById("color_picker_info").classList.remove("hidden");
-                    document.getElementById("color_picker").classList.remove("hidden");
-                    document.getElementById("cam_info").classList.remove("hidden");
-                    if (op) document.getElementById("operator_menu").classList.remove("hidden");
+                    if (op){
+                        document.getElementById("operator_menu").classList.remove("hidden");
+                    }
+                    else{
+                        document.getElementById("color_picker_info").classList.remove("hidden");
+                        document.getElementById("color_picker").classList.remove("hidden");
+                        document.getElementById("cam_info").classList.remove("hidden");
+                    }
                 })
             }
         )
@@ -162,8 +166,12 @@ document.getElementById("OP_TIMELAPS_bnt").onclick=(e)=>{
     api.op_timelaps();
 };
 
+document.getElementById("OP_TIMELAPS_logout").onclick=(e)=>{
+    api.logout();
+};
+
 const loading_icon =document.getElementById("icon");
 loading_icon.addEventListener("animationiteration", (event) => {
     const c = COLOR_PALETTE[MathUtils.rng_int(0,COLOR_PALETTE.length)];
     loading_icon.style.backgroundColor = `rgba(${c[0]},${c[1]},${c[2]},${c[3]})`;
-})
+});

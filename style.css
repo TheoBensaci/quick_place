@@ -1,9 +1,7 @@
 :root{
     --color_1:#fff;
-    --color_2:#16162a;
+    --color_2:#242424;
     --color_3:#1d1d1d;
-    --color_4:#a4a4a4;
-    --color_5:#4f4f4f;
 }
 body {
     margin: 0;
@@ -138,7 +136,7 @@ button:hover{
     justify-content: center;
     transition: all cubic-bezier(0.9,-0.11,0.41,1.67) 0.15s;
     width: 200px;
-    height: 100px;
+    height: 125px;
     padding: 10px;
     overflow: hidden;
 }
@@ -203,7 +201,7 @@ button:hover{
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    background-color: #16162a;
+    background-color: var(--color_2);
     transition: all linear 0.15s;
     opacity: 1;
     z-index: 1;

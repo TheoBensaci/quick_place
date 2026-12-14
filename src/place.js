@@ -58,7 +58,7 @@ export class Place{
         this.is_lock_cusor=false;
         this.#set_cursor_pos(center, center);
 
-        this.replay=false;
+        this.spectate=false;
 
         this.dirty = false;     // if true, every chunk with the dirty flag will be considerate as outdated
 
@@ -165,7 +165,7 @@ export class Place{
                 }
             }));
         }
-        if(!this.replay){
+        if(!this.spectate){
             objs.push(
                 new RenderObject("cursor",Renderer.SHAPES.SQUARE,Ressource.get("cursor_texture"),{
                     u_color_1 : {
@@ -215,7 +215,7 @@ export class Place{
     }
 
     move_cursor(clientX,clientY){
-        if(this.replay)return;
+        if(this.spectate)return;
         this.mouse_x = clientX;
         this.mouse_y = clientY;
         if(this.is_lock_cusor)return;
@@ -236,7 +236,7 @@ export class Place{
     }
 
     lock_cursor(clientX,clientY){
-        if(this.replay || this.couldown>0)return;
+        if(this.spectate || this.couldown>0)return;
         const r = this.client_pos_to_cursor_pos(clientX,clientY);
         if(this.is_lock_cusor){
             if((r[0]===this.cursor_x && r[1] === this.cursor_y) || this.is_cursor_pos_out_of_canvas(r[2],r[3])){

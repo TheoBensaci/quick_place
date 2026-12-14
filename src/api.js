@@ -1,4 +1,5 @@
-import { API_URL, CHUNK_SIZE, DUMMY_API, FULL_IMAGE_SIZE } from "./settings.js";
+import { get_cookie, set_cookie } from "./cookie.js";
+import { ADMIN_TOKEN, API_PORT, API_URL, CHUNK_SIZE, DUMMY_API, FULL_IMAGE_SIZE } from "./settings.js";
 
 export const COLOR_PALETTE=[
     [190,0,57,255],
@@ -113,11 +114,41 @@ export class API{
         this.click_request_resolve=true;
     }
 
+    get_url(){
+        return "http://"+window.location.hostname+":"+API_PORT;
+    }
+
+    process_chunk(chunk_data){
+        chunk_data.value = chunk_data.colors;
+        delete chunk_data.colors;
+        return chunk_data;
+    }
+
+    is_admin(){
+        return this.token === ADMIN_TOKEN;
+    }
+
     async load_token(){
         // load token
-        this.token="token";
+        this.token=get_cookie("token");
+
+        if(this.token===""){
+            const request = new XMLHttpRequest();
+            request.open("POST", this.get_url()+"/session");
+            request.setRequestHeader("Content-Type", "application/json;charset=UTF-8");
+            return new Promise((resolve, reject)=>{
+                request.addEventListener("load", () => {
+                    const obj =JSON.parse(request.response);
+                    this.token=obj.session_id;
+                    set_cookie("token",this.token,1);
+                    resolve(this.is_admin())
+                });
+                request.addEventListener("error", () => reject("XHR error"));
+                request.send();
+            })
+        }
         return new Promise((resolve, reject)=>{
-            resolve(true); // operator or not
+            resolve(this.is_admin());
         });
     }
 
@@ -126,21 +157,29 @@ export class API{
         if(DUMMY_API){
             return new Promise((resolve, reject)=>{
                 load_img("./ressource/guns.png",(data)=>{
-                    setTimeout(()=>{
-                        resolve(deepcopy(dumi_data));
-                    },2000);
+                    resolve([1000,1000,100,deepcopy(dumi_data)]);
                 });
             })
         }
         else{
             const request = new XMLHttpRequest();
-            request.open("GET", API_URL+"/board");
+            request.open("GET", this.get_url()+"/board");
             request.responseType = "json";
             return new Promise((resolve, reject)=>{
-                request.addEventListener("load", () => resolve(request.response));
+                request.addEventListener("load", () => {
+                    const obj = request.response;
+                    if(obj===null){
+                        reject("server down");
+                        return;
+                    }
+                    for (let index = 0; index < obj.chunks.length; index++) {
+                        this.process_chunk(obj.chunks[index]);
+                    }
+                    resolve([obj.chunks_width,obj.chunks_height,obj.chunk_size,obj.chunks]);
+                });
                 request.addEventListener("error", () => reject("XHR error"));
                 request.send();
-            })
+            });
         }
     }
 
@@ -155,7 +194,21 @@ export class API{
             });
         }
         else{
-            // TODO
+            const request = new XMLHttpRequest();
+            request.open("GET", this.get_url()+"/chunks");
+            request.responseType = "json";
+            return new Promise((resolve, reject)=>{
+                request.addEventListener("load", () => {
+                    const obj = request.response;
+                    if(obj===null){
+                        reject("server down");
+                        return;
+                    }
+                    resolve(obj.hashes);
+                });
+                request.addEventListener("error", () => reject("XHR error"));
+                request.send();
+            });
         }
 
     }
@@ -167,7 +220,23 @@ export class API{
             });
         }
         else{
-            // TODO
+            const request = new XMLHttpRequest();
+            request.open("GET", this.get_url()+"/chunks/"+id);
+            request.responseType = "json";
+            return new Promise((resolve, reject)=>{
+                request.addEventListener("load", () => {
+                    const obj = request.response;
+                    if(obj===null){
+                        reject("server down");
+                        return;
+                    }
+                    // change
+                    obj.colors = obj.pixels;
+                    resolve(this.process_chunk(obj));
+                });
+                request.addEventListener("error", () => reject("XHR error"));
+                request.send();
+            });
         }
     }
 
@@ -192,10 +261,23 @@ export class API{
         }
         else{
             const request = new XMLHttpRequest();
-            request.open("POST", API_URL+"/pixels");
-            xhr.setRequestHeader("Content-Type", "application/json;charset=UTF-8");
+            request.open("POST", this.get_url()+"/pixels");
+            request.setRequestHeader("Content-Type", "application/json;charset=UTF-8");
             return new Promise((resolve, reject)=>{
-                request.addEventListener("load", () => resolve(request.response));
+                request.addEventListener("load", () => {
+                    const status = request.status;
+                    if(status === 200){
+                        resolve(true);
+                        return;
+                    }
+
+                    // invalide token -> re login
+                    if(status === 401){
+                        this.logout();
+                        return;
+                    }
+                    resolve(false);
+                });
                 request.addEventListener("error", () => reject("XHR error"));
                 request.send(JSON.stringify({
                     request_id: this.click_request_id,
@@ -208,12 +290,6 @@ export class API{
         }
     }
 
-    async get_replay(){
-        return new Promise((resolve,reject)=>{
-            resolve(create_replay(100));
-        });
-    }
-
 
     async op_clear(){
         if(DUMMY_API){
@@ -223,15 +299,29 @@ export class API{
             });
         }
         else{
-            // TODO
+            const request = new XMLHttpRequest();
+            request.open("POST", this.get_url()+"/admin/reset");
+            request.setRequestHeader("X-Admin-Token", this.token);
+            return new Promise((resolve, reject)=>{
+                request.addEventListener("load", () => {
+                    resolve(true);
+                });
+                request.addEventListener("error", () => reject("XHR error"));
+                request.send(JSON.stringify({
+                    session_id: this.token
+                }));
+            })
         }
 
     }
 
     async op_timelaps(){
-        const url = "https://pbs.twimg.com/media/HZE6_t4awAALpTV?format=jpg&name=medium";
-        const filename="img.jpg";
-        fetch(url)
+        fetch(this.get_url()+"/admin/history",{
+            method : "GET",
+            headers:{
+                "X-Admin-Token": this.token
+            }
+        })
             .then(response => response.blob())
             .then(blob => {
                 const link = document.createElement("a");
@@ -240,6 +330,11 @@ export class API{
                 link.click();
             })
             .catch(console.error);
+    }
+
+    logout(){
+        set_cookie("token","");
+        window.location.reload();
     }
 }
 
