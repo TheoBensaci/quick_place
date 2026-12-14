@@ -4,35 +4,7 @@ import { MathUtils } from "./math-utils.js";
 import { TM2D, texture_info_from_color_array } from "./render-utils.js";
 import { RenderObject, Renderer } from "./render.js";
 import { Ressource } from "./ressource.js";
-import { CHUNK_SIZE, FULL_IMAGE_SIZE } from "./settings.js";
 
-
-function random_texture(gl,width,height){
-    const tex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    const data = [];
-    for (let index = 0; index < width * height; index++) {
-        for (let j = 0; j < 3; j++) {
-            data.push(Math.floor(Math.random() * 255));
-        }
-        data.push(255);
-    }
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0,
-        gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(data));
-
-    // set the filtering so we don't need mips and it's not filtered
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-
-    return {
-        width : width,
-        height : height,
-        texture : tex
-    };
-}
 
 function texture_from_chunk(gl,width,height,chunk){
     const data = [];
@@ -47,12 +19,15 @@ function texture_from_chunk(gl,width,height,chunk){
 }
 
 
-const SIZE = CHUNK_SIZE*FULL_IMAGE_SIZE;
-
 export class Place{
-    constructor(renderer,color_picker){
-        this.camera = new Camera(renderer.gl.canvas,[-50,SIZE-50,-50,SIZE-50]);
-        const center = (CHUNK_SIZE*FULL_IMAGE_SIZE)/2 - CHUNK_SIZE/2;
+    constructor(renderer,color_picker,chunk_size,canavas_size){
+
+        this.chunk_size = chunk_size;
+        this.canavas_chunk_size = Math.ceil(canavas_size/chunk_size);
+        this.total_size = this.chunk_size * this.canavas_chunk_size;
+
+        this.camera = new Camera(renderer.gl.canvas,[-50,this.total_size-50,-50,this.total_size-50]);
+        const center = (this.chunk_size*this.canavas_chunk_size)/2 - this.chunk_size/2;
         this.camera.x = center;
         this.camera.y = center;
 
@@ -125,7 +100,7 @@ export class Place{
     }
 
     compute_textures(chunks){
-        for (let index = 0; index < FULL_IMAGE_SIZE*FULL_IMAGE_SIZE; index++) {
+        for (let index = 0; index < this.canavas_chunk_size*this.canavas_chunk_size; index++) {
             this.compute_chunk_texture(chunks[index],index);
         }
     }
@@ -138,7 +113,7 @@ export class Place{
                 d[ids[1]]=this.cursor_color;
             }
         }
-        this.textures[index]=texture_from_chunk(this.renderer.gl,CHUNK_SIZE,CHUNK_SIZE,d);
+        this.textures[index]=texture_from_chunk(this.renderer.gl,this.chunk_size,this.chunk_size,d);
     }
 
     draw(time){
@@ -169,10 +144,10 @@ export class Place{
             return;
         }
 
-        for (let index = 0; index < FULL_IMAGE_SIZE*FULL_IMAGE_SIZE; index++) {
+        for (let index = 0; index < this.canavas_chunk_size*this.canavas_chunk_size; index++) {
 
-            const x = (index % FULL_IMAGE_SIZE) * CHUNK_SIZE;
-            const y = Math.floor(index / FULL_IMAGE_SIZE) * CHUNK_SIZE;
+            const x = (index % this.canavas_chunk_size) * this.chunk_size;
+            const y = Math.floor(index / this.canavas_chunk_size) * this.chunk_size;
 
 
             objs.push(new RenderObject("transform",Renderer.SHAPES.SQUARE,this.textures[index],{
@@ -182,7 +157,7 @@ export class Place{
                 },
                 u_matrix :{
                     val:[false,
-                        TM2D.init().scale(CHUNK_SIZE,CHUNK_SIZE)
+                        TM2D.init().scale(this.chunk_size,this.chunk_size)
                             .translate(x,y)
                             .apply(this.camera.get_tranform_matrix())
                         .build()],
@@ -232,11 +207,11 @@ export class Place{
     client_pos_to_cursor_pos(clientX,clientY){
         let x = Math.floor(this.camera.x + (clientX - this.renderer.gl.canvas.width/2)/this.camera.zoomLevel);
         let y = Math.floor(this.camera.y + (clientY - this.renderer.gl.canvas.height/2)/this.camera.zoomLevel);
-        return [MathUtils.clamp(x,-50,SIZE-51)+50,MathUtils.clamp(y,-50,SIZE-51)+50,x+50,y+50];
+        return [MathUtils.clamp(x,-50,this.total_size-51)+50,MathUtils.clamp(y,-50,this.total_size-51)+50,x+50,y+50];
     }
 
     is_cursor_pos_out_of_canvas(x,y){
-        return x<0 || y<0 || x>SIZE-1 || y>SIZE-1;
+        return x<0 || y<0 || x>this.total_size-1 || y>this.total_size-1;
     }
 
     move_cursor(clientX,clientY){
@@ -248,10 +223,10 @@ export class Place{
     }
 
     cursor_pos_to_chunk_pixel(x,y){
-        const cx= Math.floor(x/CHUNK_SIZE);
-        const cy= Math.floor(y/CHUNK_SIZE);
-        const chunck_id = cx + cy*FULL_IMAGE_SIZE;
-        const pixel_id = (x-cx*CHUNK_SIZE) + (y-cy*CHUNK_SIZE)*CHUNK_SIZE;
+        const cx= Math.floor(x/this.chunk_size);
+        const cy= Math.floor(y/this.chunk_size);
+        const chunck_id = cx + cy*this.canavas_chunk_size;
+        const pixel_id = (x-cx*this.chunk_size) + (y-cy*this.chunk_size)*this.chunk_size;
         return [chunck_id,pixel_id];
     }
 
@@ -262,7 +237,6 @@ export class Place{
 
     lock_cursor(clientX,clientY){
         if(this.replay || this.couldown>0)return;
-
         const r = this.client_pos_to_cursor_pos(clientX,clientY);
         if(this.is_lock_cusor){
             if((r[0]===this.cursor_x && r[1] === this.cursor_y) || this.is_cursor_pos_out_of_canvas(r[2],r[3])){

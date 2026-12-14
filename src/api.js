@@ -1,4 +1,4 @@
-import { CHUNK_SIZE, DUMMY_API, FULL_IMAGE_SIZE } from "./settings.js";
+import { API_URL, CHUNK_SIZE, DUMMY_API, FULL_IMAGE_SIZE } from "./settings.js";
 
 export const COLOR_PALETTE=[
     [190,0,57,255],
@@ -46,14 +46,14 @@ function get_color_in_pallet(rgba){
 }
 
 // dummy
-function clear_chunks(value = 22){
+function clear_chunks(value = 23,default_hash=0){
     const c=[];
     for (let index = 0; index < FULL_IMAGE_SIZE*FULL_IMAGE_SIZE; index++) {
         const data=[];
         for (let index = 0; index < CHUNK_SIZE*CHUNK_SIZE; index++) {
             data.push(value);
         }
-        c[index] = {value:data,hash:0};
+        c[index] = {value:data,hash:default_hash};
     }
     return c;
 }
@@ -67,7 +67,7 @@ function create_replay(n){
 }
 
 
-const dumi_data = clear_chunks();
+let dumi_data = clear_chunks();
 
 export function load_img(src,callback){
     const canvas = document.createElement("canvas");
@@ -109,10 +109,16 @@ export class API{
 
     constructor(){
         this.token="";
+        this.click_request_id=0;
+        this.click_request_resolve=true;
     }
 
     async load_token(){
-
+        // load token
+        this.token="token";
+        return new Promise((resolve, reject)=>{
+            resolve(true); // operator or not
+        });
     }
 
 
@@ -120,12 +126,21 @@ export class API{
         if(DUMMY_API){
             return new Promise((resolve, reject)=>{
                 load_img("./ressource/guns.png",(data)=>{
-                    resolve(deepcopy(dumi_data));
+                    setTimeout(()=>{
+                        resolve(deepcopy(dumi_data));
+                    },2000);
                 });
             })
         }
         else{
-            // TODO
+            const request = new XMLHttpRequest();
+            request.open("GET", API_URL+"/board");
+            request.responseType = "json";
+            return new Promise((resolve, reject)=>{
+                request.addEventListener("load", () => resolve(request.response));
+                request.addEventListener("error", () => reject("XHR error"));
+                request.send();
+            })
         }
     }
 
@@ -157,6 +172,10 @@ export class API{
     }
 
     async set_pixel(x,y,color_id){
+        if(this.click_request_resolve){
+            this.click_request_resolve=false;
+            this.click_request_id++;
+        }
         if(DUMMY_API){
             const cx= Math.floor(x/CHUNK_SIZE);
             const cy= Math.floor(y/CHUNK_SIZE);
@@ -165,13 +184,27 @@ export class API{
             dumi_data[chunck_id].value[pixel_id]=color_id;
             return new Promise((resolve,reject) => {
                 setTimeout(()=>{
+                    this.click_request_resolve=true;
                     resolve(true);
-                },500);
+                },2000);
             });
 
         }
         else{
-            // TODO
+            const request = new XMLHttpRequest();
+            request.open("POST", API_URL+"/pixels");
+            xhr.setRequestHeader("Content-Type", "application/json;charset=UTF-8");
+            return new Promise((resolve, reject)=>{
+                request.addEventListener("load", () => resolve(request.response));
+                request.addEventListener("error", () => reject("XHR error"));
+                request.send(JSON.stringify({
+                    request_id: this.click_request_id,
+                    session_id: this.token,
+                    x: x,
+                    y: y,
+                    color: color_id
+                }));
+            })
         }
     }
 
@@ -184,13 +217,7 @@ export class API{
 
     async op_clear(){
         if(DUMMY_API){
-            for (let index = 0; index < FULL_IMAGE_SIZE*FULL_IMAGE_SIZE; index++) {
-                const data=[];
-                for (let index = 0; index < CHUNK_SIZE*CHUNK_SIZE; index++) {
-                    data.push(22);
-                }
-                dumi_data[index] = {value:data,hash:0};
-            }
+            dumi_data=clear_chunks(23,dumi_data[0].hash+1);
             return new Promise((resolve,reject)=>{
                 resolve(true);
             });

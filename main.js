@@ -4,29 +4,59 @@ import { Renderer} from "./src/render.js";
 import { Ressource, RessourceType } from "./src/ressource.js";
 import { image_to_texture} from "./src/render-utils.js";
 import { Place } from "./src/place.js";
-import { API, load_img } from "./src/api.js";
+import { API, COLOR_PALETTE, load_img } from "./src/api.js";
 import { ColorPicker } from "./src/color_picker.js";
-import { UPDATE_INTERVAL } from "./src/settings.js";
+import { CHUNK_SIZE, UPDATE_INTERVAL } from "./src/settings.js";
 import { init_input } from "./src/input.js";
+import { MathUtils } from "./src/math-utils.js";
 
 const canvas = document.querySelector("#c");
 const renderer= new Renderer(canvas);
-const color_picker=new ColorPicker(document.getElementById("color_picker"),document.getElementById("color_container"));
-const place = new Place(renderer,color_picker);
-place.hide=true;
+
+let place=null;
 
 const api = new API();
 const picker_info = document.getElementById("color_picker_info");
 
-document.getElementById("color_picker_info").hidden=true;
-document.getElementById("color_picker").hidden=true;
-document.getElementById("cam_info").hidden=true;
-document.getElementById("operator_menu").hidden=false;
 
-const op = true;
+function init(chunk_size,canavas_size){
+    let color_picker=new ColorPicker(document.getElementById("color_picker"),document.getElementById("color_container"));
+    place = new Place(renderer,color_picker,chunk_size,canavas_size);
 
+    const interval = setInterval(()=>{
+        api.get_hashs().then(hashs=>{
+            const result = place.get_outdated_chunks(hashs);
+            for(const r of result){
+                api.get_chunk(r).then((data)=>{
+                    place.set_chunk(r,data);
+                });
+            }
+        });
+    },UPDATE_INTERVAL);
 
-init_input(canvas,place);
+    init_input(canvas,place);
+
+    document.getElementById("OK_bnt").onclick=(e)=>{
+        const ids = place.cursor_pos_to_chunk_pixel(place.cursor_x,place.cursor_y);
+        const color = color_picker.color_index;
+        if(color<0)return;
+        place.set_pixel(place.cursor_x,place.cursor_y,color);
+        place.unlock_cursor();
+        color_picker_cooldown(0);
+        api.set_pixel(place.cursor_x,place.cursor_y,color).then((result)=>{
+            if(!result){
+                place.dirty=false;
+                place.couldown=0;
+            }
+        });
+    };
+
+    document.getElementById("CANCEL_bnt").onclick=(e)=>{
+        place.unlock_cursor();
+    };
+
+    requestAnimationFrame(main);
+}
 
 function main(time){
     place.draw(time);
@@ -86,23 +116,11 @@ function color_picker_cooldown(sec){
     setTimeout(f,1000);
 }
 
-const interval = setInterval(()=>{
-    api.get_hashs().then(hashs=>{
-        const result = place.get_outdated_chunks(hashs);
-        for(const r of result){
-            api.get_chunk(r).then((data)=>{
-                place.set_chunk(r,data);
-            });
-        }
-    });
-},UPDATE_INTERVAL);
-
 Ressource.load(
     [
         {name : "test",type : RessourceType.Image, src : "./img.jpeg"},
         {name : "no_ai", type : RessourceType.Image, src : "./.NO_AI/no_ai_1.png"},
         {name : "cursor_texture", type : RessourceType.Image, src : "./ressource/cursor.png"},
-        {name : "test_sound", type : RessourceType.Audio, src : "./ressource/test_sound.mp3"},
         raw_program("transform","./shader/transfrom_sprite"),
         raw_program("background","./shader/background"),
         raw_program("cursor","./shader/cursor")
@@ -120,37 +138,21 @@ Ressource.load(
         compile_programmes(renderer.gl);
         create_textures(renderer.gl,texture_params);
 
-        api.get_all_chunks().then((chunks)=>{
-            place.set_all_chunks(chunks);
-            place.hide=false;
-            document.getElementById("loading_icon").remove();
-            document.getElementById("color_picker_info").hidden=false;
-            document.getElementById("color_picker").hidden=false;
-            document.getElementById("cam_info").hidden=false;
-        });
-        requestAnimationFrame(main);
+        api.load_token().then((op)=>{
+                api.get_all_chunks().then((chunks)=>{
+                    init(100,1000);
+                    place.set_all_chunks(chunks);
+                    document.getElementById("loading_icon").classList.add("hidden")
+                    document.getElementById("color_picker_info").classList.remove("hidden");
+                    document.getElementById("color_picker").classList.remove("hidden");
+                    document.getElementById("cam_info").classList.remove("hidden");
+                    if (op) document.getElementById("operator_menu").classList.remove("hidden");
+                })
+            }
+        )
     }
 );
 
-
-document.getElementById("OK_bnt").onclick=(e)=>{
-    const ids = place.cursor_pos_to_chunk_pixel(place.cursor_x,place.cursor_y);
-    const color = color_picker.color_index;
-    if(color<0)return;
-    place.set_pixel(place.cursor_x,place.cursor_y,color);
-    place.unlock_cursor();
-    color_picker_cooldown(5);
-    api.set_pixel(place.cursor_x,place.cursor_y,color).then((result)=>{
-        if(!result){
-            place.dirty=false;
-            place.couldown=0;
-        }
-    });
-};
-
-document.getElementById("CANCEL_bnt").onclick=(e)=>{
-    place.unlock_cursor();
-};
 
 document.getElementById("OP_CLEAR_bnt").onclick=(e)=>{
     api.op_clear();
@@ -159,3 +161,9 @@ document.getElementById("OP_CLEAR_bnt").onclick=(e)=>{
 document.getElementById("OP_TIMELAPS_bnt").onclick=(e)=>{
     api.op_timelaps();
 };
+
+const loading_icon =document.getElementById("icon");
+loading_icon.addEventListener("animationiteration", (event) => {
+    const c = COLOR_PALETTE[MathUtils.rng_int(0,COLOR_PALETTE.length)];
+    loading_icon.style.backgroundColor = `rgba(${c[0]},${c[1]},${c[2]},${c[3]})`;
+})
