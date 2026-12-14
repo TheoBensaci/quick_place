@@ -19,9 +19,9 @@ const api = new API();
 const picker_info = document.getElementById("color_picker_info");
 
 
-function init(chunk_size,canavas_size,spectate){
-    let color_picker=new ColorPicker(document.getElementById("color_picker"),document.getElementById("color_container"));
-    place = new Place(renderer,color_picker,chunk_size,canavas_size);
+function init(chunk_size,canavas_size,colors,spectate){
+    let color_picker=new ColorPicker(document.getElementById("color_picker"),document.getElementById("color_container"),colors);
+    place = new Place(renderer,color_picker,chunk_size,canavas_size,colors);
     place.spectate=spectate;
     const interval = setInterval(()=>{
         api.get_hashs().then(hashs=>{
@@ -139,8 +139,9 @@ Ressource.load(
         create_textures(renderer.gl,texture_params);
 
         api.load_token().then((op)=>{
+                api.get_palette().then((colors)=>
                 api.get_all_chunks().then(([chunks_width,chunks_height,chunk_size,chunks])=>{
-                    init(chunk_size,chunks_width,op);
+                    init(chunk_size,chunks_width,colors,op);
                     place.set_all_chunks(chunks);
                     document.getElementById("loading_icon").classList.add("hidden")
                     if (op){
@@ -151,7 +152,7 @@ Ressource.load(
                         document.getElementById("color_picker").classList.remove("hidden");
                         document.getElementById("cam_info").classList.remove("hidden");
                     }
-                })
+                }))
             }
         )
     }

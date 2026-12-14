@@ -51,19 +51,11 @@ function keyboard(place){
             case 17 :   // ctrl
                 start_pan(place);
                 break;
-            case 32:    // space
-                if (true){
-                    load_img("./ressource/me.png",(d)=>{
-                        console.log("done");
-                    });
-                }
-                break;
         }
     });
 
     document.addEventListener("keyup",(e)=>{
         const speed=10;
-        console.log(e);
         switch(e.keyCode){
             case 87:
                 place.camera.move(0,-speed);
@@ -85,13 +77,6 @@ function keyboard(place){
                 break;
             case 17:
                 panning=false;
-                break;
-            case 32:
-                if (true){
-                    load_img("./ressource/me.png",(d)=>{
-                        console.log("done");
-                    });
-                }
                 break;
         }
     });

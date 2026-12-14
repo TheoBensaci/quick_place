@@ -6,10 +6,10 @@ import { RenderObject, Renderer } from "./render.js";
 import { Ressource } from "./ressource.js";
 
 
-function texture_from_chunk(gl,width,height,chunk){
+function texture_from_chunk(gl,width,height,chunk,colors){
     const data = [];
     for (let index = 0; index < width * height; index++) {
-        const col = COLOR_PALETTE[chunk[index]];
+        const col = colors[chunk[index]];
         data.push(col[0]);
         data.push(col[1]);
         data.push(col[2]);
@@ -20,11 +20,13 @@ function texture_from_chunk(gl,width,height,chunk){
 
 
 export class Place{
-    constructor(renderer,color_picker,chunk_size,canavas_size){
+    constructor(renderer,color_picker,chunk_size,canavas_size,colors){
 
         this.chunk_size = chunk_size;
         this.canavas_chunk_size = Math.ceil(canavas_size/chunk_size);
         this.total_size = this.chunk_size * this.canavas_chunk_size;
+
+        this.colors = colors;
 
         this.camera = new Camera(renderer.gl.canvas,[-50,this.total_size-50,-50,this.total_size-50]);
         const center = (this.chunk_size*this.canavas_chunk_size)/2 - this.chunk_size/2;
@@ -113,7 +115,7 @@ export class Place{
                 d[ids[1]]=this.cursor_color;
             }
         }
-        this.textures[index]=texture_from_chunk(this.renderer.gl,this.chunk_size,this.chunk_size,d);
+        this.textures[index]=texture_from_chunk(this.renderer.gl,this.chunk_size,this.chunk_size,d,this.colors);
     }
 
     draw(time){

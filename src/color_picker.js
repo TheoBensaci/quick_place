@@ -1,9 +1,10 @@
 import { COLOR_PALETTE } from "./api.js";
 
 export class ColorPicker{
-    constructor(color_picker_holder,color_container){
+    constructor(color_picker_holder,color_container,colors){
         this.color_index = -1;
         this.color_selectors=[];
+        this.colors=colors;
 
         this.color_picker_holder=color_picker_holder;
 
@@ -12,7 +13,7 @@ export class ColorPicker{
 
 
         // init color
-        for (const iterator of COLOR_PALETTE) {
+        for (const iterator of this.colors) {
             const id = this.color_selectors.length;
             const el = document.createElement("div");
             el.className="color";

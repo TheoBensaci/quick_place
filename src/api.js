@@ -128,6 +128,47 @@ export class API{
         return this.token === ADMIN_TOKEN;
     }
 
+    get_request_id(){
+        const date = new Date();
+        return date.getTime();
+    }
+
+    async get_palette(){
+        if(DUMMY_API){
+            return new Promise((resolve, reject)=>{
+                resolve(COLOR_PALETTE);
+            });
+        }
+        else{
+            const request = new XMLHttpRequest();
+            request.open("GET", this.get_url()+"/palette");
+            request.responseType = "json";
+            return new Promise((resolve, reject)=>{
+                request.addEventListener("load", () => {
+                    const obj = request.response;
+                    if(obj===null){
+                        reject("no palette");
+                        return;
+                    }
+                    // add alpha
+                    for (let index = 0; index < obj.length; index++) {
+                        obj[index].push(255);
+                    }
+                    resolve(obj);
+                });
+                request.addEventListener("error", () => reject("XHR error"));
+                request.send();
+            });
+        }
+    }
+
+    // from https://developer.mozilla.org/en-US/docs/Web/API/Compression_Streams_API
+    async decompress_blob(blob) {
+        const ds = new DecompressionStream("gzip");
+        const decompressedStream = blob.stream().pipeThrough(ds);
+        return await new Response(decompressedStream).blob();
+    }
+
     async load_token(){
         // load token
         this.token=get_cookie("token");
@@ -231,7 +272,6 @@ export class API{
                         return;
                     }
                     // change
-                    obj.colors = obj.pixels;
                     resolve(this.process_chunk(obj));
                 });
                 request.addEventListener("error", () => reject("XHR error"));
@@ -243,7 +283,7 @@ export class API{
     async set_pixel(x,y,color_id){
         if(this.click_request_resolve){
             this.click_request_resolve=false;
-            this.click_request_id++;
+            this.click_request_id=this.get_request_id();
         }
         if(DUMMY_API){
             const cx= Math.floor(x/CHUNK_SIZE);
@@ -266,6 +306,7 @@ export class API{
             return new Promise((resolve, reject)=>{
                 request.addEventListener("load", () => {
                     const status = request.status;
+                    this.click_request_resolve=true;
                     if(status === 200){
                         resolve(true);
                         return;
